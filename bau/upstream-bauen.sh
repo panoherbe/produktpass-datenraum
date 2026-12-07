@@ -28,6 +28,17 @@ holen wallet "$WALLET_COMMIT"
 holen script-collection "$SCRIPT_COLLECTION_COMMIT"
 holen constructx-ontologies "$ONTOLOGIES_COMMIT"
 
+# Gaia-X-Ontologie mit SHACL-Formen in fester Version, Prüfsumme geprüft
+mkdir -p "$ZIEL/gaia-x-ontology"
+GX_TGZ="gaia-x-ontology-$GAIAX_ONTOLOGIE_VERSION.tgz"
+if [ ! -f "$ZIEL/gaia-x-ontology/$GX_TGZ" ]; then
+  docker run --rm --user "$U:$G" -e HOME=/tmp -v "$ZIEL/gaia-x-ontology":/w -w /w node:22-alpine \
+    npm pack -q "@gaia-x/ontology@$GAIAX_ONTOLOGIE_VERSION" >/dev/null
+fi
+echo "$GAIAX_ONTOLOGIE_SHA256  $ZIEL/gaia-x-ontology/$GX_TGZ" | sha256sum -c --quiet
+tar xzf "$ZIEL/gaia-x-ontology/$GX_TGZ" -C "$ZIEL/gaia-x-ontology"
+echo "gaia-x-ontology $GAIAX_ONTOLOGIE_VERSION"
+
 gradle() {  # gradle <repo> <tasks...>
   docker run --rm --user "$U:$G" -e HOME=/tmp -e GRADLE_USER_HOME=/cache -v "$CACHE":/cache \
     -v "$ZIEL/$1":/src -w /src eclipse-temurin:25-jdk ./gradlew --no-daemon -q "${@:2}" -x test -x javadoc

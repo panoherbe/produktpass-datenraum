@@ -14,7 +14,7 @@ from pathlib import Path
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse
 
-from wandler import paesse, quelle
+from wandler import gaiax, paesse, quelle
 
 from . import seiten
 
@@ -95,6 +95,18 @@ def teilmodell(pid: str, name: str):
 def pruefbericht():
     """Beispiel für ein Angebot, das nur Prüfstellen sehen dürfen (Inhalt erfunden)."""
     return {"titel": "Prüfbericht Brandverhalten (Beispiel, erfunden)", "hinweis": "nur für Prüfstellen"}
+
+
+@app.get("/gaia-x/selbstbeschreibung.jsonld")
+def gaia_x():
+    """Gaia-X-Selbstbeschreibung (Teilnehmer, Dienstangebot, Ressource); geprüft mit python -m wandler.gaiax."""
+    return JSONResponse(gaiax.selbstbeschreibung(), media_type="application/ld+json")
+
+
+@app.get("/agb", response_class=PlainTextResponse)
+def agb():
+    """Nutzungsbedingungen, auf die die Selbstbeschreibung mit SHA-256 verweist."""
+    return gaiax.AGB_TEXT.decode()
 
 
 @app.get("/", response_class=HTMLResponse)
