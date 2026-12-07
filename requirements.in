@@ -1,0 +1,8 @@
+# Direkte Abhängigkeiten; aufgelöste, feste Stände in requirements.txt (pip-compile im Container).
+fastapi>=0.115
+uvicorn>=0.32
+pymysql>=1.1
+rdflib>=7.1
+pyshacl>=0.30
+aas-core3.0>=1.1
+pytest>=8.3

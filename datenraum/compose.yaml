@@ -29,9 +29,14 @@ services:
   consumer-dataplane:
     <<: *konnektor
     image: produktpass-datenraum/con-x-dataplane-postgresql-hashicorp-vault:${CONSTRUCTX_EDC_COMMIT:-79dc21c}
+    healthcheck: &dp-gesund
+      test: ["CMD-SHELL", "wget -q --spider http://localhost:8181/api/check/readiness || exit 1"]
+      interval: 3s
+      retries: 40
   provider-dataplane:
     <<: *konnektor
     image: produktpass-datenraum/con-x-dataplane-postgresql-hashicorp-vault:${CONSTRUCTX_EDC_COMMIT:-79dc21c}
+    healthcheck: *dp-gesund
   shared-vault:
     ports: !reset []
   shared-postgres:
@@ -64,6 +69,7 @@ services:
       ONTOLOGIEN: /upstream/constructx-ontologies
     volumes:
       - ${UPSTREAM_DIR:?}/constructx-ontologies:/upstream/constructx-ontologies:ro
+      - ${NACHWEIS_DIR:?}:/nachweis:ro
     depends_on:
       bestand-db: {condition: service_healthy}
     ports: ["127.0.0.1:8099:8000"]
@@ -73,6 +79,7 @@ services:
   ablauf:
     image: produktpass-datenraum/dienst:lokal
     profiles: [ablauf]
+    user: "${HOST_UID:?}:${HOST_GID:?}"
     command: ["python", "-m", "datenraum.ablauf", "--ausgabe", "/nachweis"]
     volumes:
       - ${NACHWEIS_DIR:?}:/nachweis

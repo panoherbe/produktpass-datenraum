@@ -1,0 +1,94 @@
+@prefix sh:        <http://www.w3.org/ns/shacl#> .
+@prefix xsd:       <http://www.w3.org/2001/XMLSchema#> .
+@prefix rdfs:      <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix adms:      <http://www.w3.org/ns/adms#> .
+@prefix skos:      <http://www.w3.org/2004/02/skos/core#> .
+@prefix conx-org:  <https://w3id.org/constructx/organization#> .
+@prefix conx-doc:  <https://w3id.org/constructx/document#> .
+@prefix conx-vso:  <https://w3id.org/constructx/vso#> .
+@prefix pp:        <https://produktpass-datenraum.example/ns#> .
+@prefix pp-sh:     <https://produktpass-datenraum.example/shapes#> .
+
+# Eigene Regeln für den Produktpass von Kabeln als Bauprodukte (Entwurf, nicht von Construct-X).
+# Fachliche Grundlage nach unserer Lesart: EN 13501-6 (Klassen Aca bis Fca, Zusatzklassen s, d, a nur bei B1ca
+# bis Dca) und EN 50575 Anhang ZA (Bewertungssystem 1+ für Aca bis Cca, 3 für Dca und Eca, 4 für Fca).
+
+pp:gtin a rdfs:Datatype ;
+  rdfs:label "GTIN (GS1)"@de ;
+  rdfs:comment "Vorschlag: Kennungssystem für skos:notation, im Construct-X-Vokabular identifier-scheme noch nicht enthalten."@de .
+pp:leistungserklaerungsnummer a rdfs:Datatype ;
+  rdfs:label "Nummer einer Leistungserklärung"@de .
+
+pp-sh:Bauprodukt
+  a sh:NodeShape ;
+  sh:targetClass pp:Bauprodukt ;
+  sh:property [
+    sh:path pp:hersteller ; sh:class conx-org:Organization ; sh:minCount 1 ; sh:maxCount 1 ;
+    sh:message "[PP-001] Ein Bauprodukt braucht genau einen Hersteller (conx-org:Organization)."@de ] ;
+  sh:property [
+    sh:path pp:leistungserklaerung ; sh:class pp:Leistungserklaerung ; sh:minCount 1 ;
+    sh:message "[PP-002] Ein Bauprodukt braucht eine Leistungserklärung."@de ] ;
+  sh:property [
+    sh:path ( adms:identifier skos:notation ) ; sh:minCount 1 ;
+    sh:message "[PP-003] Ein Bauprodukt braucht eine Kennung (GTIN)."@de ] ;
+  sh:property [
+    sh:path conx-vso:hasProperty ; sh:minCount 1 ;
+    sh:message "[PP-004] Ein Bauprodukt braucht mindestens eine Eigenschaft mit Wert."@de ] .
+
+pp-sh:Leistungserklaerung
+  a sh:NodeShape ;
+  sh:targetClass pp:Leistungserklaerung ;
+  sh:class conx-doc:Document ;
+  sh:property [
+    sh:path pp:harmonisierteNorm ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ;
+    sh:message "[PP-010] Die Leistungserklärung nennt genau eine harmonisierte Norm."@de ] ;
+  sh:property [
+    sh:path pp:brandverhaltensklasse ; sh:minCount 1 ; sh:maxCount 1 ;
+    sh:in ( "Aca" "B1ca" "B2ca" "Cca" "Dca" "Eca" "Fca" ) ;
+    sh:message "[PP-011] Brandverhaltensklasse muss eine der Klassen Aca, B1ca, B2ca, Cca, Dca, Eca, Fca sein."@de ] ;
+  sh:property [
+    sh:path pp:rauchentwicklung ; sh:maxCount 1 ; sh:in ( "s1" "s1a" "s1b" "s2" "s3" ) ;
+    sh:message "[PP-012] Rauchentwicklung muss s1, s1a, s1b, s2 oder s3 sein."@de ] ;
+  sh:property [
+    sh:path pp:brennendesAbtropfen ; sh:maxCount 1 ; sh:in ( "d0" "d1" "d2" ) ;
+    sh:message "[PP-013] Brennendes Abtropfen muss d0, d1 oder d2 sein."@de ] ;
+  sh:property [
+    sh:path pp:aciditaet ; sh:maxCount 1 ; sh:in ( "a1" "a2" "a3" ) ;
+    sh:message "[PP-014] Acidität muss a1, a2 oder a3 sein."@de ] ;
+  sh:property [
+    sh:path pp:bewertungssystem ; sh:minCount 1 ; sh:maxCount 1 ; sh:in ( "1+" "3" "4" ) ;
+    sh:message "[PP-015] Das Bewertungssystem (AVCP) muss 1+, 3 oder 4 sein."@de ] ;
+  sh:sparql [
+    a sh:SPARQLConstraint ;
+    sh:message "[PP-020] Zusatzklassen (s, d, a) gibt es nur bei B1ca, B2ca, Cca und Dca; Klasse {?klasse} hat aber {?zusatz}."@de ;
+    sh:prefixes pp: ;
+    sh:select """
+      SELECT $this ?klasse ?zusatz WHERE {
+        $this pp:brandverhaltensklasse ?klasse .
+        FILTER (?klasse IN ("Aca", "Eca", "Fca"))
+        $this ?p ?zusatz .
+        FILTER (?p IN (pp:rauchentwicklung, pp:brennendesAbtropfen, pp:aciditaet))
+      }""" ] ;
+  sh:sparql [
+    a sh:SPARQLConstraint ;
+    sh:message "[PP-021] Bei Klasse {?klasse} gehören alle drei Zusatzklassen (Rauch s, Abtropfen d, Acidität a) in die Leistungserklärung."@de ;
+    sh:prefixes pp: ;
+    sh:select """
+      SELECT $this ?klasse WHERE {
+        $this pp:brandverhaltensklasse ?klasse .
+        FILTER (?klasse IN ("B1ca", "B2ca", "Cca", "Dca"))
+        FILTER (NOT EXISTS { $this pp:rauchentwicklung ?r } || NOT EXISTS { $this pp:brennendesAbtropfen ?d }
+                || NOT EXISTS { $this pp:aciditaet ?a })
+      }""" ] ;
+  sh:sparql [
+    a sh:SPARQLConstraint ;
+    sh:message "[PP-022] Bewertungssystem {?system} passt nicht zur Klasse {?klasse} (EN 50575 Anhang ZA: 1+ für Aca bis Cca, 3 für Dca und Eca, 4 für Fca)."@de ;
+    sh:prefixes pp: ;
+    sh:select """
+      SELECT $this ?klasse ?system WHERE {
+        $this pp:brandverhaltensklasse ?klasse ; pp:bewertungssystem ?system .
+        BIND (IF(?klasse IN ("Aca", "B1ca", "B2ca", "Cca"), "1+", IF(?klasse IN ("Dca", "Eca"), "3", "4")) AS ?soll)
+        FILTER (?system != ?soll)
+      }""" ] .
+
+pp: sh:declare [ sh:prefix "pp" ; sh:namespace "https://produktpass-datenraum.example/ns#"^^xsd:anyURI ] .

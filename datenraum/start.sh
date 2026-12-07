@@ -8,6 +8,7 @@ set -euo pipefail
 export REPO_DIR; REPO_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 source "$REPO_DIR/bau/upstream.env"
 export UPSTREAM_DIR="${UPSTREAM_DIR:-$REPO_DIR/upstream}" CONSTRUCTX_EDC_COMMIT WALLET_COMMIT
+export HOST_UID HOST_GID; HOST_UID="$(id -u)"; HOST_GID="$(id -g)"
 export NACHWEIS_DIR="${NACHWEIS_DIR:-$REPO_DIR/nachweis/$(date +%F)}"
 mkdir -p "$NACHWEIS_DIR"
 dc() { docker compose -f "$UPSTREAM_DIR/script-collection/docker/local-testbed/docker-compose.yaml" \
