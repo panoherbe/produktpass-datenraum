@@ -1,0 +1,37 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}
+  labels: {{- include "produktpass.labels" . | nindent 4 }}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {{- include "produktpass.selector" . | nindent 6 }}
+  template:
+    metadata:
+      labels: {{- include "produktpass.labels" . | nindent 8 }}
+    spec:
+      automountServiceAccountToken: false
+      securityContext: {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      containers:
+        - name: dienst
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports: [{name: http, containerPort: 8000}]
+          env:
+            - name: BESTAND_DSN
+              valueFrom: {secretKeyRef: {name: {{ .Values.bestand.secretName }}, key: {{ .Values.bestand.secretKey }}}}
+            - {name: NACHWEIS, value: /tmp/nachweis}
+          readinessProbe:
+            httpGet: {path: /gesund, port: http}
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: {path: /lebt, port: http}
+            initialDelaySeconds: 20
+            periodSeconds: 20
+          resources: {{- toYaml .Values.resources | nindent 12 }}
+          securityContext: {{- toYaml .Values.securityContext | nindent 12 }}
+          volumeMounts:
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - {name: tmp, emptyDir: {}}

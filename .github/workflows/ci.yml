@@ -1,0 +1,63 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pruefen:
+    name: Tests, SHACL, Gaia-X
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.13"}
+      - uses: actions/setup-node@v4
+        with: {node-version: "22"}
+      - name: Construct-X-Ontologien und Gaia-X-Formen holen (feste Stände, Prüfsumme)
+        run: |
+          source bau/upstream.env
+          git clone -q https://github.com/project-construct-x/constructx-ontologies.git upstream/constructx-ontologies
+          git -C upstream/constructx-ontologies -c advice.detachedHead=false checkout -q "$ONTOLOGIES_COMMIT"
+          mkdir -p upstream/gaia-x-ontology && cd upstream/gaia-x-ontology
+          npm pack -q "@gaia-x/ontology@$GAIAX_ONTOLOGIE_VERSION"
+          echo "$GAIAX_ONTOLOGIE_SHA256  gaia-x-ontology-$GAIAX_ONTOLOGIE_VERSION.tgz" | sha256sum -c
+          tar xzf "gaia-x-ontology-$GAIAX_ONTOLOGIE_VERSION.tgz"
+      - run: pip install -r requirements.txt
+      - name: Tests (Wandler, Prüfregeln, eingespielte Fehler, Gaia-X)
+        run: python -m pytest -q tests
+      - name: Gaia-X-Selbstbeschreibung gegen die offiziellen Formen
+        run: python -m wandler.gaiax --gaiax upstream/gaia-x-ontology/package --ausgabe ci-nachweis
+
+  sicherheit:
+    name: Geheimnisse und Schwachstellen
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - name: Geheimnisse im ganzen Verlauf (gitleaks)
+        run: docker run --rm -v "$PWD":/repo zricethezav/gitleaks:v8.21.2 git /repo --redact --no-banner
+      - name: Abhängigkeiten, Konfiguration, Geheimnisse (Trivy, HIGH und CRITICAL)
+        run: >
+          docker run --rm -v "$PWD":/repo aquasec/trivy:0.58.1 fs --quiet --exit-code 1
+          --severity HIGH,CRITICAL --scanners vuln,misconfig,secret /repo
+
+  kubernetes:
+    name: Helm-Chart auf Kubernetes (kind)
+    runs-on: ubuntu-24.04
+    needs: pruefen
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/setup-helm@v4
+      - uses: helm/kind-action@v1
+        with: {install_only: true}
+      - name: Bestandsdatenbank und Produktpass-Dienst installieren, Pässe abfragen
+        run: bash deploy/kind-probe.sh
+      - name: Image des Dienstes scannen (Trivy, CRITICAL)
+        run: >
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.58.1 image --quiet
+          --exit-code 1 --severity CRITICAL produktpass-datenraum/dienst:lokal

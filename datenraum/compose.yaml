@@ -66,9 +66,7 @@ services:
     image: produktpass-datenraum/dienst:lokal
     environment:
       BESTAND_DSN: mysql://produktpass:nur-lokal-im-testnetz@bestand-db:3306/bestand
-      ONTOLOGIEN: /upstream/constructx-ontologies
     volumes:
-      - ${UPSTREAM_DIR:?}/constructx-ontologies:/upstream/constructx-ontologies:ro
       - ${NACHWEIS_DIR:?}:/nachweis:ro
     depends_on:
       bestand-db: {condition: service_healthy}

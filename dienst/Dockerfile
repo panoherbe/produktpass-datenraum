@@ -1,8 +1,16 @@
+# Construct-X-Kernontologien in festem Stand: beim Bauen geholt, zur Laufzeit keine Verbindung nach außen nötig.
+FROM alpine/git:2.47.2 AS ontologien
+ARG ONTOLOGIES_COMMIT=8bc84b6
+RUN git clone -q https://github.com/project-construct-x/constructx-ontologies.git /constructx-ontologies \
+ && git -C /constructx-ontologies -c advice.detachedHead=false checkout -q "$ONTOLOGIES_COMMIT" \
+ && rm -rf /constructx-ontologies/.git
+
 FROM python:3.13-slim
-ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1 ONTOLOGIEN=/opt/constructx-ontologies
 WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
+COPY --from=ontologien /constructx-ontologies /opt/constructx-ontologies
 COPY wandler ./wandler
 COPY dienst ./dienst
 COPY datenraum ./datenraum

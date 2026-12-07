@@ -1,0 +1,26 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Release.Name }}
+  labels: {{- include "produktpass.labels" . | nindent 4 }}
+spec:
+  selector: {{- include "produktpass.selector" . | nindent 4 }}
+  ports:
+    - {name: http, port: {{ .Values.service.port }}, targetPort: http}
+---
+{{- if .Values.networkPolicy.enabled }}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ .Release.Name }}
+  labels: {{- include "produktpass.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels: {{- include "produktpass.selector" . | nindent 6 }}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: {{- toYaml .Values.networkPolicy.erlaubteLabels | nindent 14 }}
+      ports: [{port: http}]
+{{- end }}

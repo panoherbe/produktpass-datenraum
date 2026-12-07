@@ -1,0 +1,55 @@
+# Nur für den Probelauf auf kind: Bestandsdatenbank mit den Beispieldaten (ConfigMap bestand-sql aus daten/bestand.sql).
+apiVersion: v1
+kind: Secret
+metadata: {name: bestand-db}
+stringData:
+  MARIADB_DATABASE: bestand
+  MARIADB_USER: produktpass
+  MARIADB_PASSWORD: nur-lokal-im-testnetz
+  MARIADB_RANDOM_ROOT_PASSWORD: "1"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: bestand-db, labels: {app: bestand-db}}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: bestand-db}}
+  template:
+    metadata: {labels: {app: bestand-db}}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 999
+        runAsGroup: 999
+        fsGroup: 999
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: mariadb
+          image: mariadb:11.4
+          envFrom: [{secretRef: {name: bestand-db}}]
+          ports: [{containerPort: 3306}]
+          readinessProbe:
+            exec: {command: ["healthcheck.sh", "--connect", "--innodb_initialized"]}
+            periodSeconds: 3
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          volumeMounts:
+            - {name: init, mountPath: /docker-entrypoint-initdb.d}
+            - {name: daten, mountPath: /var/lib/mysql}
+            - {name: lauf, mountPath: /run/mysqld}
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - {name: init, configMap: {name: bestand-sql}}
+        - {name: daten, emptyDir: {}}
+        - {name: lauf, emptyDir: {}}
+        - {name: tmp, emptyDir: {}}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: bestand-db}
+spec:
+  selector: {app: bestand-db}
+  ports: [{port: 3306}]

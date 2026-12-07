@@ -1,0 +1,33 @@
+image:
+  repository: produktpass-datenraum/dienst
+  tag: lokal
+  pullPolicy: IfNotPresent
+
+# Verbindung zur Bestandsdatenbank (MySQL/MariaDB) aus einem vorhandenen Secret, nie als Klartext im Chart.
+bestand:
+  secretName: produktpass-bestand
+  secretKey: dsn
+
+service:
+  port: 8000
+
+# Nur die Data Plane des Herstellers (und optional die Oberfläche) darf den Dienst erreichen.
+networkPolicy:
+  enabled: true
+  erlaubteLabels:
+    app.kubernetes.io/name: provider-dataplane
+
+resources:
+  requests: {cpu: 100m, memory: 256Mi}
+  limits: {cpu: "1", memory: 768Mi}
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 10001
+  fsGroup: 10001
+  seccompProfile: {type: RuntimeDefault}
+
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities: {drop: [ALL]}

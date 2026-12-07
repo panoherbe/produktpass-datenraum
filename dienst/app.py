@@ -56,9 +56,17 @@ def _pass(pid: str, nur_freigegeben: bool = True):
     return p
 
 
+@app.get("/lebt")
+def lebt():
+    """Lebt der Prozess? (Kubernetes-Liveness; unabhängig davon, ob die Pässe schon geladen sind)"""
+    return {"lebt": True}
+
+
 @app.get("/gesund")
 def gesund():
-    return {"geladen": _stand["geladen"], "paesse": len(_stand["paesse"]), "fehler": _stand["fehler"]}
+    """Bereit erst, wenn die Pässe geladen und geprüft sind (Kubernetes-Readiness, Docker-Healthcheck)."""
+    stand = {"geladen": _stand["geladen"], "paesse": len(_stand["paesse"]), "fehler": _stand["fehler"]}
+    return JSONResponse(stand, status_code=200 if _stand["paesse"] else 503)
 
 
 @app.get("/api/paesse")

@@ -1,0 +1,8 @@
+apiVersion: v2
+name: produktpass-dienst
+description: Produktpass-Dienst (AAS nach IDTA, RDF nach Construct-X, Gaia-X-Selbstbeschreibung) hinter einem Construct-X-Konnektor
+type: application
+version: 0.1.0
+appVersion: "0.1.0"
+home: https://github.com/panoherbe/produktpass-datenraum
+license: Apache-2.0
