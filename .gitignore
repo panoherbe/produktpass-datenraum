@@ -1,0 +1,6 @@
+upstream
+.gradle-cache
+nachweis/lauf/
+__pycache__/
+*.pyc
+.venv/

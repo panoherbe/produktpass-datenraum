@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+# Holt die Construct-X-Quellen in festen Ständen und baut daraus die drei Images des lokalen Testbeds:
+# Konnektor (Control Plane, Data Plane) und Wallet. Die fertigen Images des Projekts liegen in einer
+# geschlossenen Registry; die Quellen sind offen (Apache-2.0). Alles läuft in Containern, nichts auf dem Host.
+set -euo pipefail
+HIER="$(cd "$(dirname "$0")" && pwd)"
+# shellcheck source=upstream.env
+source "$HIER/upstream.env"
+ZIEL="${UPSTREAM_DIR:-$HIER/../upstream}"
+CACHE="${GRADLE_CACHE:-$HIER/../.gradle-cache}"
+mkdir -p "$ZIEL" "$CACHE"
+U=$(id -u); G=$(id -g)
+git_in_container() { docker run --rm --user "$U:$G" -v "$ZIEL":/w -w /w alpine/git:2.47.2 "$@"; }
+
+holen() {  # holen <repo> <commit>
+  if [ ! -d "$ZIEL/$1/.git" ]; then git_in_container clone -q "https://github.com/project-construct-x/$1.git"; fi
+  git_in_container -C "$1" fetch -q origin
+  git_in_container -C "$1" -c advice.detachedHead=false checkout -q "$2"
+  # Submodule (die Wallet holt so ihre Superuser-Erweiterung von Fraunhofer ISST)
+  if [ -f "$ZIEL/$1/.gitmodules" ] && [ "$1" = wallet ]; then
+    rm -rf "$ZIEL/$1/extensions/super-user-seed-extension/build"
+    git_in_container -C "$1" submodule update -q --init --recursive
+  fi
+  echo "$1 $(git_in_container -C "$1" log -1 --format='%h %cs %s')"
+}
+holen constructx-edc "$CONSTRUCTX_EDC_COMMIT"
+holen wallet "$WALLET_COMMIT"
+holen script-collection "$SCRIPT_COLLECTION_COMMIT"
+holen constructx-ontologies "$ONTOLOGIES_COMMIT"
+
+gradle() {  # gradle <repo> <tasks...>
+  docker run --rm --user "$U:$G" -e HOME=/tmp -e GRADLE_USER_HOME=/cache -v "$CACHE":/cache \
+    -v "$ZIEL/$1":/src -w /src eclipse-temurin:25-jdk ./gradlew --no-daemon -q "${@:2}" -x test -x javadoc
+}
+CP=edc-controlplane/edc-controlplane-construct-x/con-x-controlplane-postgresql-hashicorp-vault
+DP=edc-dataplane/edc-dataplane-construct-x/con-x-dataplane-postgresql-hashicorp-vault
+W=launcher/con-x-wallet
+gradle constructx-edc ":${CP//\//:}:shadowJar" ":${DP//\//:}:shadowJar"
+gradle wallet ":${W//\//:}:shadowJar" ":${W//\//:}:generateRuntimeClasspathDeps"
+
+for p in "$CP" "$DP"; do
+  n=$(basename "$p"); d="$ZIEL/constructx-edc/$p"
+  docker build -q -f "$d/build/resources/docker/Dockerfile" --build-arg JAR="build/libs/$n.jar" \
+    --build-arg OTEL_JAR=build/resources/otel/opentelemetry-javaagent.jar --build-arg "ADDITIONAL_FILES=build/legal/*" \
+    -t "produktpass-datenraum/$n:$CONSTRUCTX_EDC_COMMIT" "$d"
+done
+WD="$ZIEL/wallet/$W"; mkdir -p "$WD/build/docker"; cp "$ZIEL/wallet/LICENSE" "$WD/build/docker/"
+J=$(find "$WD/build/libs" -maxdepth 1 -name '*.jar' -printf '%f\n' | head -1)
+docker build -q --build-arg "JAR_FILE=$J" --build-arg VERSION_TAG="$WALLET_COMMIT" --build-arg IMAGE_CREATED="$(date -Is)" \
+  -t "produktpass-datenraum/con-x-wallet:$WALLET_COMMIT" "$WD"
+docker images --format '{{.Repository}}:{{.Tag}} {{.Size}}' | grep '^produktpass-datenraum/'

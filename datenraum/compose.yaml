@@ -1,0 +1,81 @@
+# Ergänzung zum lokalen Testbed von Construct-X (script-collection/docker/local-testbed/docker-compose.yaml).
+# Aufruf über datenraum/start.sh. Was hier passiert:
+#  1. Die Construct-X-Dienste laufen mit Images, die bau/upstream-bauen.sh aus den öffentlichen Quellen gebaut hat.
+#  2. Keine Ports nach außen: alles spricht im Docker-Netz miteinander; nur die Oberfläche ist auf 127.0.0.1 erreichbar.
+#  3. Dazu kommen die Bestandsdatenbank des Herstellers (MariaDB, MySQL-kompatibel), der Produktpass-Dienst und der
+#     Ablauf, der Identitäten, Nachweise, Angebot, Vertrag und Abruf Schritt für Schritt ausführt und misst.
+name: produktpass-datenraum
+
+x-konnektor: &konnektor
+  pull_policy: never
+  ports: !reset []
+
+services:
+  local-issuer-wallet:
+    <<: *konnektor
+    image: produktpass-datenraum/con-x-wallet:${WALLET_COMMIT:-05e064d}
+  consumer-wallet:
+    <<: *konnektor
+    image: produktpass-datenraum/con-x-wallet:${WALLET_COMMIT:-05e064d}
+  provider-wallet:
+    <<: *konnektor
+    image: produktpass-datenraum/con-x-wallet:${WALLET_COMMIT:-05e064d}
+  consumer-controlplane:
+    <<: *konnektor
+    image: produktpass-datenraum/con-x-controlplane-postgresql-hashicorp-vault:${CONSTRUCTX_EDC_COMMIT:-79dc21c}
+  provider-controlplane:
+    <<: *konnektor
+    image: produktpass-datenraum/con-x-controlplane-postgresql-hashicorp-vault:${CONSTRUCTX_EDC_COMMIT:-79dc21c}
+  consumer-dataplane:
+    <<: *konnektor
+    image: produktpass-datenraum/con-x-dataplane-postgresql-hashicorp-vault:${CONSTRUCTX_EDC_COMMIT:-79dc21c}
+  provider-dataplane:
+    <<: *konnektor
+    image: produktpass-datenraum/con-x-dataplane-postgresql-hashicorp-vault:${CONSTRUCTX_EDC_COMMIT:-79dc21c}
+  shared-vault:
+    ports: !reset []
+  shared-postgres:
+    ports: !reset []
+
+  # Bestandsplattform des Herstellers: nur ihre Datenbank (MariaDB, MySQL-Protokoll), mit Beispieldaten.
+  bestand-db:
+    image: mariadb:11.4
+    environment:
+      MARIADB_DATABASE: bestand
+      MARIADB_USER: produktpass
+      MARIADB_PASSWORD: nur-lokal-im-testnetz
+      MARIADB_RANDOM_ROOT_PASSWORD: "1"
+    volumes:
+      - ${REPO_DIR:?}/daten/bestand.sql:/docker-entrypoint-initdb.d/01-bestand.sql:ro
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 3s
+      retries: 40
+    networks: [con-x-test-network]
+
+  # Wandelt Stammdaten in Verwaltungsschalen (AAS) und RDF, prüft sie und stellt sie bereit (AAS-API, Ansicht).
+  produktpass-dienst:
+    build:
+      context: ${REPO_DIR:?}
+      dockerfile: dienst/Dockerfile
+    image: produktpass-datenraum/dienst:lokal
+    environment:
+      BESTAND_DSN: mysql://produktpass:nur-lokal-im-testnetz@bestand-db:3306/bestand
+      ONTOLOGIEN: /upstream/constructx-ontologies
+    volumes:
+      - ${UPSTREAM_DIR:?}/constructx-ontologies:/upstream/constructx-ontologies:ro
+    depends_on:
+      bestand-db: {condition: service_healthy}
+    ports: ["127.0.0.1:8099:8000"]
+    networks: [con-x-test-network]
+
+  # Der Ablauf von Hersteller und Elektrobetrieb über die Construct-X-Konnektoren (läuft einmal und endet).
+  ablauf:
+    image: produktpass-datenraum/dienst:lokal
+    profiles: [ablauf]
+    command: ["python", "-m", "datenraum.ablauf", "--ausgabe", "/nachweis"]
+    volumes:
+      - ${NACHWEIS_DIR:?}:/nachweis
+    depends_on:
+      produktpass-dienst: {condition: service_started}
+    networks: [con-x-test-network]
