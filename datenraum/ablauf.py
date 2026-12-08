@@ -6,22 +6,30 @@ Rollen (alle im lokalen Testbed von Construct-X, gebaut aus den öffentlichen Qu
   * Elektrobetrieb (Consumer: Wallet + Konnektor): findet die Angebote, schließt einen Vertrag, ruft den Pass ab.
 
 Was gemessen wird, landet in <ausgabe>/ablauf.json: jeder Schritt mit Dauer und Ergebnis, dazu die Prüfungen
-(sieht der Betrieb nur, was er sehen darf? kommt der Pass unverändert an?). Die Schritte folgen der
-Bruno-Sammlung des Testbeds (script-collection/bruno/local-testbed); die Endpunkte sind dieselben.
+(liefert der PHP-Adapter dieselben Stammdaten wie die Datenbank? sieht der Betrieb nur, was er sehen darf? kommt der
+Pass unverändert an?) und die Negativproben (der Konnektor des Herstellers nimmt keinen gesperrten Pass an; ohne
+passende Rolle gibt es keinen Vertrag). Die Schritte folgen der Bruno-Sammlung des Testbeds
+(script-collection/bruno/local-testbed); die Endpunkte sind dieselben.
 
-Nur Standardbibliothek: läuft in jedem Python-3.11+-Container im Netz des Testbeds.
+Standardbibliothek, dazu wandler.quelle (mit pymysql) für den Vergleich der Stammdaten; läuft im Image des Dienstes.
 """
 from __future__ import annotations
 
 import argparse
+import base64
 import datetime as dt
 import hashlib
 import json
+import os
 import pathlib
+import re
 import sys
 import time
 import urllib.error
 import urllib.request
+import uuid
+
+from wandler import quelle
 
 ISSUER = "did:web:local-issuer-wallet:con-x-issuer"
 BETRIEB = "did:web:consumer-wallet:user:consumer"      # Elektrobetrieb (Consumer)
@@ -54,7 +62,7 @@ class Fehler(RuntimeError):
     pass
 
 
-def http(methode: str, url: str, body=None, kopf: dict | None = None, roh: bool = False, erwartet=(200, 201, 204)):
+def senden(methode: str, url: str, body=None, kopf: dict | None = None) -> tuple[int, bytes]:
     daten = None if body is None else json.dumps(body).encode()
     req = urllib.request.Request(url, data=daten, method=methode)
     req.add_header("Accept", "application/json")
@@ -64,10 +72,13 @@ def http(methode: str, url: str, body=None, kopf: dict | None = None, roh: bool 
         req.add_header(k, v)
     try:
         with urllib.request.urlopen(req, timeout=30) as antwort:
-            inhalt = antwort.read()
-            status = antwort.status
+            return antwort.status, antwort.read()
     except urllib.error.HTTPError as e:
-        inhalt, status = e.read(), e.code
+        return e.code, e.read()
+
+
+def http(methode: str, url: str, body=None, kopf: dict | None = None, roh: bool = False, erwartet=(200, 201, 204)):
+    status, inhalt = senden(methode, url, body, kopf)
     if status not in erwartet:
         raise Fehler(f"{methode} {url} -> HTTP {status}: {inhalt[:400]!r}")
     if roh:
@@ -211,7 +222,7 @@ def angebot_anlegen(lauf: Lauf, angebote: list[dict]) -> None:
         lauf.schritt(f"Hersteller: Datenangebot '{a['id']}' anlegen", http, "POST", f"{url}/v3/assets", {
             "@context": EDC, "@id": a["id"],
             "properties": {"name": a["name"], "contenttype": a.get("typ", "application/json"),
-                           "description": a.get("beschreibung", "")},
+                           "description": a.get("beschreibung", ""), "pruefstatus": a["pruefstatus"]},
             "dataAddress": {"type": "HttpData", "baseUrl": a["url"], "proxyPath": "true",
                             "proxyQueryParams": "true"}}, kopf)
         lauf.schritt(f"Hersteller: Vertragsangebot für '{a['id']}'", http, "POST", f"{url}/v3/contractdefinitions", {
@@ -223,8 +234,8 @@ def angebot_anlegen(lauf: Lauf, angebote: list[dict]) -> None:
 
 # ---- Abruf durch den Elektrobetrieb --------------------------------------------------------------------------
 
-def katalog() -> list[dict]:
-    url, key = MGMT["betrieb"]
+def katalog(seite: str = "betrieb") -> list[dict]:
+    url, key = MGMT[seite]
     antwort = http("POST", f"{url}/v3/catalog/request", {
         "@context": EDC, "counterPartyAddress": DSP, "counterPartyId": HERSTELLER, "protocol": PROTOKOLL},
         {"x-api-key": key})
@@ -246,16 +257,16 @@ def angebot(datensatz: dict, asset: str) -> dict:
     return offer
 
 
-def verhandeln(offer: dict) -> str:
-    url, key = MGMT["betrieb"]
+def verhandeln(offer: dict, seite: str = "betrieb") -> str:
+    url, key = MGMT[seite]
     antwort = http("POST", f"{url}/v3/contractnegotiations", {
         "@context": EDC, "@type": "ContractRequest", "counterPartyAddress": DSP, "connectorId": HERSTELLER,
         "protocol": PROTOKOLL, "policy": offer}, {"x-api-key": key})
     return antwort["@id"]
 
 
-def verhandlung(nid: str) -> dict:
-    url, key = MGMT["betrieb"]
+def verhandlung(nid: str, seite: str = "betrieb") -> dict:
+    url, key = MGMT[seite]
     return http("GET", f"{url}/v3/contractnegotiations/{nid}", kopf={"x-api-key": key})
 
 
@@ -293,10 +304,83 @@ def abrufen(lauf: Lauf, asset: str, pfad: str = "") -> tuple[bytes, dict]:
     return inhalt, ende
 
 
+# ---- Bestandsplattform: PHP-Adapter gegen die Datenbank --------------------------------------------------------
+
+def stammdaten_vergleichen(lauf: Lauf, dsn: str, rest: str, dienst: str) -> dict:
+    """Liest die Stammdaten zweimal, direkt aus der Datenbank und über den REST-Adapter (PHP), und vergleicht Feld
+    für Feld (Wert und Typ). Dazu: Liest der Produktpass-Dienst wirklich über den Adapter?"""
+    db = lauf.schritt("Bestandsplattform: Stammdaten direkt aus der Datenbank lesen", quelle.lesen, dsn)
+    ueber_rest = lauf.schritt("Bestandsplattform: Stammdaten über den REST-Adapter (PHP) lesen", quelle.lesen_rest, rest)
+    v = quelle.vergleichen(db, ueber_rest)
+    herkunft = http("GET", f"{dienst}/gesund")
+    gleich = not v["abweichungen"] and v["felder"] > 0
+    wert = (f"{v['felder']} Felder gleich ({v['artikel']} Artikel, {v['hersteller']} Hersteller); "
+            f"Produktpass-Dienst liest über {herkunft.get('quelle')}") if gleich else "; ".join(v["abweichungen"][:5])
+    lauf.pruefe("REST-Adapter (PHP) liefert dieselben Stammdaten wie die Datenbank",
+                gleich and herkunft.get("quelle") == "rest", wert)
+    return {**v, "dienst": {k: herkunft.get(k) for k in ("quelle", "adresse")}}
+
+
+# ---- Negativproben ---------------------------------------------------------------------------------------------
+
+def gesperrt_anbieten(lauf: Lauf, gesperrt: dict, dienst: str) -> dict:
+    """Der Hersteller versucht, einen gesperrten Pass doch anzubieten: einmal mit Prüfstatus „gesperrt“, einmal ohne
+    Prüfstatus. Die Erweiterung im Konnektor (edc-erweiterung/) muss beides abweisen, das Angebot darf nicht entstehen."""
+    url, key = MGMT["hersteller"]
+    asset = f"produktpass-{gesperrt['id']}"
+    antworten = {}
+    for status in ("gesperrt", None):
+        merkmale = {"name": f"Digitaler Produktpass {gesperrt['bezeichnung']}", "contenttype": "application/json"}
+        if status:
+            merkmale["pruefstatus"] = status
+        art = f"Prüfstatus '{status}'" if status else "ohne Prüfstatus"
+        code, inhalt = lauf.schritt(f"Negativprobe: Hersteller bietet den gesperrten Pass an ({art})", senden, "POST",
+                                    f"{url}/v3/assets", {"@context": EDC, "@id": asset, "properties": merkmale,
+                                                         "dataAddress": {"type": "HttpData",
+                                                                         "baseUrl": f"{dienst}/aas/{gesperrt['id']}"}},
+                                    {"x-api-key": key})
+        antworten[art] = {"http": code, "antwort": inhalt.decode(errors="replace")[:400]}
+    danach, _ = senden("GET", f"{url}/v3/assets/{asset}", kopf={"x-api-key": key})
+    abgewiesen = all(x["http"] == 400 and "freigegeben" in x["antwort"] for x in antworten.values())
+    lauf.pruefe("Konnektor-Erweiterung (Java) weist den gesperrten Pass ab", abgewiesen and danach == 404,
+                ", ".join(f"{k}: HTTP {x['http']}" for k, x in antworten.items()) + f"; Angebot danach: HTTP {danach}")
+    return {"asset": asset, "antworten": antworten, "angebot_danach_http": danach}
+
+
+def offer_id(definition: str, asset: str) -> str:
+    """Kennung eines Vertragsangebots, wie EDC sie bildet: Base64 von Vertragsangebot, Datenangebot und Zufallswert."""
+    b64 = lambda t: base64.b64encode(t.encode()).decode()  # noqa: E731
+    return f"{b64(definition)}:{b64(asset)}:{b64(str(uuid.uuid4()))}"
+
+
+def ohne_vertrag(lauf: Lauf, name: str, offer: dict, seite: str) -> dict:
+    """Verhandelt und erwartet, dass die Verhandlung ohne Vertrag endet (TERMINATED, keine Vereinbarung). Den Grund
+    nennt der Konnektor des Herstellers in seiner DSP-Antwort: welche Regel (Bereich) nicht erfüllt ist."""
+    nid = lauf.schritt(f"{name}: Vertrag verhandeln (DSP)", verhandeln, offer, seite)
+    ende = lauf.schritt(f"{name}: Verhandlung beendet?", warten,
+                        lambda: (v := verhandlung(nid, seite)).get("state") in ("FINALIZED", "TERMINATED") and v,
+                        60, 1, "Verhandlung")
+    detail = str(ende.get("errorDetail", ""))
+    i = detail.find("Contract offer is not valid")
+    grund = detail[i:].split('"]')[0][:400] if i >= 0 else detail[:400]
+    bereich = re.search(r"Policy in scope (\S+) not fulfilled", grund)
+    return {"verhandlung": nid, "state": ende.get("state"), "vertrag": ende.get("contractAgreementId"),
+            "regel_nicht_erfuellt": bereich.group(1) if bereich else None, "grund": grund}
+
+
+def ohne_vertrag_pruefen(lauf: Lauf, name: str, r: dict, bereich: str, rolle: str) -> None:
+    """Bestanden nur, wenn kein Vertrag entstand und genau die erwartete Rollenregel der Grund war."""
+    lauf.pruefe(name, r["state"] == "TERMINATED" and not r["vertrag"] and r["regel_nicht_erfuellt"] == bereich
+                and rolle in r["grund"], f"Verhandlung {r['state']}, kein Vertrag; Regel '{r['regel_nicht_erfuellt']}' "
+                                         f"nicht erfüllt")
+
+
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("--ausgabe", type=pathlib.Path, default=pathlib.Path("nachweis/lauf"))
     p.add_argument("--dienst", default="http://produktpass-dienst:8000", help="Produktpass-Dienst im Testnetz")
+    p.add_argument("--bestand-dsn", default=os.environ.get("BESTAND_DSN"), help="Bestandsdatenbank (Vergleich)")
+    p.add_argument("--rest", default=os.environ.get("BESTAND_REST", "http://adapter-php:8080"), help="PHP-Adapter")
     a = p.parse_args(argv)
     lauf = Lauf(a.ausgabe)
     print("Datenraum-Ablauf startet", flush=True)
@@ -313,7 +397,10 @@ def main(argv=None) -> int:
     lauf.pruefe("Beide Seiten halten einen MembershipCredential des Ausstellers",
                 any(MEMBERSHIP in json.dumps(v) for v in vc_b) and any(MEMBERSHIP in json.dumps(v) for v in vc_h))
 
-    # 2. Angebote des Herstellers: Produktpässe aus dem Produktpass-Dienst, Prüfbericht nur für Prüfstellen
+    # 2. Bestandsplattform: der Dienst liest über den PHP-Adapter; der Adapter liefert dasselbe wie die Datenbank
+    vergleich = stammdaten_vergleichen(lauf, a.bestand_dsn, a.rest, a.dienst)
+
+    # 3. Angebote des Herstellers: Produktpässe aus dem Produktpass-Dienst, Prüfbericht nur für Prüfstellen
     # Alle Pässe mit ihren Prüfergebnissen, auch die gesperrten, als Ergebnisdatei
     alle = http("GET", f"{a.dienst}/api/paesse?alle=true")
     a.ausgabe.mkdir(parents=True, exist_ok=True)
@@ -324,12 +411,18 @@ def main(argv=None) -> int:
     angebote = [{"id": f"produktpass-{x['id']}", "name": f"Digitaler Produktpass {x['bezeichnung']}",
                  "beschreibung": "Verwaltungsschale (AAS) mit DPP-Metadaten, Typenschild, CO2-Fußabdruck, "
                                  "Leistungserklärung", "url": f"{a.dienst}/aas/{x['id']}",
-                 "zugang": "mitglieder", "vertrag": "fachbetriebe"} for x in paesse]
+                 "zugang": "mitglieder", "vertrag": "fachbetriebe",
+                 "pruefstatus": "freigegeben" if x["freigegeben"] else "gesperrt"} for x in paesse]
     angebote.append({"id": "pruefbericht-brandverhalten", "name": "Prüfbericht Brandverhalten (nur Prüfstellen)",
-                     "url": f"{a.dienst}/api/pruefbericht", "zugang": "pruefstellen", "vertrag": "pruefstellen"})
+                     "url": f"{a.dienst}/api/pruefbericht", "zugang": "pruefstellen", "vertrag": "pruefstellen",
+                     "pruefstatus": "freigegeben"})
     angebot_anlegen(lauf, angebote)
+    # Negativprobe: Der Konnektor selbst nimmt keinen gesperrten Pass an (Java-Erweiterung), auch wenn jemand am
+    # Produktpass-Dienst vorbei anbietet.
+    gesperrt = [x for x in alle if not x["freigegeben"]]
+    proben = {"gesperrt_anbieten": gesperrt_anbieten(lauf, gesperrt[0], a.dienst)} if gesperrt else {}
 
-    # 3. Elektrobetrieb: Katalog, Vertrag, Abruf, Gegenprüfung
+    # 4. Elektrobetrieb: Katalog, Vertrag, Abruf, Gegenprüfung
     sichtbar = {d.get("@id") or d.get("id") for d in lauf.schritt("Betrieb: Katalog des Herstellers abrufen (DSP)",
                                                                   warten, katalog, 30, 1, "Katalog")}
     erwartet = {x["id"] for x in angebote if x["zugang"] == "mitglieder"}
@@ -349,7 +442,34 @@ def main(argv=None) -> int:
         (a.ausgabe / "abgerufen").mkdir(parents=True, exist_ok=True)
         (a.ausgabe / "abgerufen" / f"{asset}.json").write_bytes(inhalt)
 
+    # 5. Negativproben zum Vertrag: ohne passende Rolle kein Vertrag
+    # a) Ein Mitglied ohne Fachbetriebs-Rolle: der Hersteller selbst (Rolle „Hersteller“) fragt beim eigenen Konnektor
+    #    über DSP einen Pass an. Er sieht ihn im Katalog (Zugang: alle Mitglieder), die Vertragsregel lässt nur
+    #    Elektrofachbetriebe und Planer zu.
+    asset = f"produktpass-{paesse[0]['id']}"
+    eigen = lauf.schritt("Hersteller (ohne Fachbetriebs-Rolle): Katalog über DSP abrufen", warten,
+                         lambda: katalog("hersteller"), 30, 1, "Katalog Hersteller")
+    eintrag = next((d for d in eigen if (d.get("@id") or d.get("id")) == asset), None)
+    if eintrag is None:
+        lauf.pruefe("Vertrag nur für Fachbetriebe: Mitglied ohne diese Rolle bekommt keinen Vertrag", False,
+                    f"'{asset}' nicht im Katalog des Herstellers")
+    else:
+        proben["ohne_fachbetriebsrolle"] = r = ohne_vertrag(lauf, f"Hersteller (Rolle Hersteller) für '{asset}'",
+                                                            angebot(eintrag, asset), "hersteller")
+        ohne_vertrag_pruefen(lauf, "Vertrag nur für Fachbetriebe: Mitglied ohne diese Rolle bekommt keinen Vertrag", r,
+                             "contract.negotiation", "Elektrofachbetrieb")
+    # b) Das verborgene Prüfbericht-Angebot (nur Prüfstellen): Der Elektrobetrieb sieht es nicht im Katalog und baut
+    #    die Anfrage selbst, mit der Kennung, wie EDC sie bildet, und genau der Regel des Angebots.
+    verborgen = {**rolle_ist(["Prüfstelle"]), "@type": "Offer", "assigner": HERSTELLER,
+                 "@id": offer_id("vertrag-pruefbericht-brandverhalten", "pruefbericht-brandverhalten"),
+                 "target": "pruefbericht-brandverhalten"}
+    proben["verborgenes_angebot"] = r = ohne_vertrag(lauf, "Betrieb: verborgenes Prüfbericht-Angebot", verborgen,
+                                                     "betrieb")
+    ohne_vertrag_pruefen(lauf, "Verborgenes Prüfbericht-Angebot: Anfrage des Elektrobetriebs endet ohne Vertrag", r,
+                         "catalog", "Prüfstelle")
+
     bericht = lauf.schreiben({"abgerufen": ergebnisse, "angebote": [x["id"] for x in angebote],
+                              "quellenvergleich": vergleich, "negativproben": proben,
                               "construct_x": {"connector": "constructx-edc", "wallet": "con-x-wallet-sql-vault"}})
     print(f"Fertig in {bericht['gesamt_sekunden']} s, Prüfungen bestanden: {bericht['alle_pruefungen_bestanden']}")
     return 0 if bericht["alle_pruefungen_bestanden"] else 1

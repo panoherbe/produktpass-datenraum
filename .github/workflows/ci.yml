@@ -33,6 +33,42 @@ jobs:
       - name: Gaia-X-Selbstbeschreibung gegen die offiziellen Formen
         run: python -m wandler.gaiax --gaiax upstream/gaia-x-ontology/package --ausgabe ci-nachweis
 
+  php:
+    name: PHP-Adapter (Lint, PHPUnit, gegen MariaDB)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: PHP-Lint und PHPUnit (PHP 8.4 im Container, Image-Stufe pruefung)
+        run: docker build --target pruefung adapter-php
+      - name: Adapter gegen die Bestandsdatenbank (Feld für Feld, nur lesender Benutzer)
+        run: bash adapter-php/gegen-datenbank.sh
+
+  edc-erweiterung:
+    name: EDC-Erweiterung (JUnit, im Konnektor-Jar)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: "25"}
+      - name: constructx-edc im festen Stand holen, Erweiterung einhängen
+        run: |
+          source bau/upstream.env
+          git clone -q https://github.com/project-construct-x/constructx-edc.git upstream/constructx-edc
+          git -C upstream/constructx-edc -c advice.detachedHead=false checkout -q "$CONSTRUCTX_EDC_COMMIT"
+          bash bau/erweiterung-einhaengen.sh upstream/constructx-edc
+      - name: JUnit-Tests der Erweiterung
+        working-directory: upstream/constructx-edc
+        run: |
+          ./gradlew --no-daemon -q :edc-extensions:produktpass-pruefstatus:test
+          grep -ho 'tests="[0-9]*" skipped="[0-9]*" failures="[0-9]*" errors="[0-9]*"' \
+            edc-extensions/produktpass-pruefstatus/build/test-results/test/*.xml
+      - name: Control Plane mit der Erweiterung bauen, Klasse im Jar prüfen
+        working-directory: upstream/constructx-edc
+        run: |
+          CP=edc-controlplane/edc-controlplane-construct-x/con-x-controlplane-postgresql-hashicorp-vault
+          ./gradlew --no-daemon -q ":${CP//\//:}:shadowJar" -x test -x javadoc
+          jar tf "$CP/build/libs/$(basename "$CP").jar" | grep 'com/panoherbe/produktpass/edc/PruefstatusExtension.class'
+
   sicherheit:
     name: Geheimnisse und Schwachstellen
     runs-on: ubuntu-24.04

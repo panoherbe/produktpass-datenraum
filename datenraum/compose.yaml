@@ -2,8 +2,11 @@
 # Aufruf über datenraum/start.sh. Was hier passiert:
 #  1. Die Construct-X-Dienste laufen mit Images, die bau/upstream-bauen.sh aus den öffentlichen Quellen gebaut hat.
 #  2. Keine Ports nach außen: alles spricht im Docker-Netz miteinander; nur die Oberfläche ist auf 127.0.0.1 erreichbar.
-#  3. Dazu kommen die Bestandsdatenbank des Herstellers (MariaDB, MySQL-kompatibel), der Produktpass-Dienst und der
-#     Ablauf, der Identitäten, Nachweise, Angebot, Vertrag und Abruf Schritt für Schritt ausführt und misst.
+#  3. Dazu kommen die Bestandsplattform des Herstellers (MariaDB, MySQL-kompatibel, mit einem REST-Adapter in PHP),
+#     der Produktpass-Dienst und der Ablauf, der Identitäten, Nachweise, Angebot, Vertrag und Abruf Schritt für
+#     Schritt ausführt und misst.
+#  4. Im Konnektor des Herstellers ist die eigene Erweiterung „nur freigegebene Datenangebote“ eingeschaltet
+#     (edc-erweiterung/, beim Bau in das Image eingebaut).
 name: produktpass-datenraum
 
 x-konnektor: &konnektor
@@ -26,6 +29,8 @@ services:
   provider-controlplane:
     <<: *konnektor
     image: produktpass-datenraum/con-x-controlplane-postgresql-hashicorp-vault:${CONSTRUCTX_EDC_COMMIT:-79dc21c}
+    environment:
+      PRODUKTPASS_PRUEFSTATUS_PFLICHT: "true"   # Datenangebote nur mit pruefstatus = freigegeben
   consumer-dataplane:
     <<: *konnektor
     image: produktpass-datenraum/con-x-dataplane-postgresql-hashicorp-vault:${CONSTRUCTX_EDC_COMMIT:-79dc21c}
@@ -42,7 +47,8 @@ services:
   shared-postgres:
     ports: !reset []
 
-  # Bestandsplattform des Herstellers: nur ihre Datenbank (MariaDB, MySQL-Protokoll), mit Beispieldaten.
+  # Bestandsplattform des Herstellers: ihre Datenbank (MariaDB, MySQL-Protokoll) mit Beispieldaten und ein Benutzer,
+  # der nur lesen darf (für den REST-Adapter).
   bestand-db:
     image: mariadb:11.4
     environment:
@@ -52,24 +58,46 @@ services:
       MARIADB_RANDOM_ROOT_PASSWORD: "1"
     volumes:
       - ${REPO_DIR:?}/daten/bestand.sql:/docker-entrypoint-initdb.d/01-bestand.sql:ro
+      - ${REPO_DIR:?}/daten/lesebenutzer.sql:/docker-entrypoint-initdb.d/02-lesebenutzer.sql:ro
     healthcheck:
       test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
       interval: 3s
       retries: 40
     networks: [con-x-test-network]
 
+  # REST-Adapter der Bestandsplattform (PHP 8.4, PDO MySQL): GET /api/artikel und /api/artikel/{artikelnummer},
+  # nur lesend, keine Ports nach außen.
+  adapter-php:
+    build:
+      context: ${REPO_DIR:?}/adapter-php
+      target: laufzeit
+    image: produktpass-datenraum/adapter-php:lokal
+    environment:
+      BESTAND_HOST: bestand-db
+      BESTAND_DB: bestand
+      BESTAND_BENUTZER: adapter_lesen
+      BESTAND_PASSWORT: nur-lokal-im-testnetz-lesen
+    read_only: true
+    tmpfs: [/tmp]
+    depends_on:
+      bestand-db: {condition: service_healthy}
+    networks: [con-x-test-network]
+
   # Wandelt Stammdaten in Verwaltungsschalen (AAS) und RDF, prüft sie und stellt sie bereit (AAS-API, Ansicht).
+  # Liest die Stammdaten über den PHP-Adapter (QUELLE=rest); QUELLE=db liest direkt aus der Datenbank.
   produktpass-dienst:
     build:
       context: ${REPO_DIR:?}
       dockerfile: dienst/Dockerfile
     image: produktpass-datenraum/dienst:lokal
     environment:
+      QUELLE: rest
+      BESTAND_REST: http://adapter-php:8080
       BESTAND_DSN: mysql://produktpass:nur-lokal-im-testnetz@bestand-db:3306/bestand
     volumes:
       - ${NACHWEIS_DIR:?}:/nachweis:ro
     depends_on:
-      bestand-db: {condition: service_healthy}
+      adapter-php: {condition: service_healthy}
     ports: ["127.0.0.1:8099:8000"]
     networks: [con-x-test-network]
 
@@ -79,6 +107,9 @@ services:
     profiles: [ablauf]
     user: "${HOST_UID:?}:${HOST_GID:?}"
     command: ["python", "-m", "datenraum.ablauf", "--ausgabe", "/nachweis"]
+    environment:   # für den Vergleich: dieselben Stammdaten direkt aus der Datenbank und über den PHP-Adapter
+      BESTAND_DSN: mysql://produktpass:nur-lokal-im-testnetz@bestand-db:3306/bestand
+      BESTAND_REST: http://adapter-php:8080
     volumes:
       - ${NACHWEIS_DIR:?}:/nachweis
     depends_on:
