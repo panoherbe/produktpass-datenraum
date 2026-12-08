@@ -131,4 +131,6 @@ def pass_seite(pid: str):
 def ablauf_seite():
     dateien = sorted(NACHWEIS.glob("**/ablauf.json")) if NACHWEIS.exists() else []
     bericht = json.loads(dateien[-1].read_text()) if dateien else None
-    return seiten.ablauf_seite(bericht)
+    gx = dateien[-1].parent / "gaia-x-pruefung.json" if dateien else None
+    gaia_x = json.loads(gx.read_text()) if gx and gx.exists() else None
+    return seiten.ablauf_seite(bericht, gaia_x)

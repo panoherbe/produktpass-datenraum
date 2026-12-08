@@ -13,7 +13,7 @@ main{max-width:1080px;margin:0 auto;padding:24px 32px 48px}
 .kachel b{display:block;font-size:30px;color:var(--akzent)}table{width:100%;border-collapse:collapse;font-size:16px}
 th{text-align:left;background:var(--akzent);color:#fff;padding:9px 10px;font-weight:600}td{padding:10px;border-bottom:1px solid var(--rand);vertical-align:top}
 tr:nth-child(even) td{background:#fafcfc}.ok{color:var(--gruen);font-weight:600}.nein{color:var(--rot);font-weight:600}
-.marke{display:inline-block;padding:3px 10px;border-radius:999px;font-size:14px;font-weight:600}
+.marke{display:inline-block;padding:3px 10px;border-radius:999px;font-size:14px;font-weight:600;white-space:nowrap}
 .marke.ok{background:#e3f4e8}.marke.nein{background:#fde7e5}.klein{font-size:14px;color:var(--grau)}
 a{color:var(--akzent)}h2{font-size:21px;margin:28px 0 10px}.gross{font-size:34px;font-weight:700;color:var(--akzent)}
 dl{display:grid;grid-template-columns:240px 1fr;gap:6px 16px;margin:0}dt{color:var(--grau)}dd{margin:0}
@@ -27,6 +27,12 @@ def _seite(titel: str, untertitel: str, inhalt: str) -> str:
             f"</head><body><header><h1>{escape(titel)}</h1><p>{escape(untertitel)}</p></header><main>"
             f"<p class='hinweis'>Alle Hersteller- und Produktdaten hier sind <b>erfundene Beispieldaten</b>.</p>"
             f"{inhalt}</main></body></html>")
+
+
+def _zahl(wert, stellen: int | None = None) -> str:
+    """Zahl mit deutschem Komma: 2.50 → '2,5', mit stellen=1: 14.2 → '14,2'."""
+    text = f"{wert:.{stellen}f}" if stellen is not None else f"{wert:g}"
+    return text.replace(".", ",")
 
 
 def _marke(ok: bool, ja: str = "bestanden", nein: str = "nicht bestanden") -> str:
@@ -51,7 +57,7 @@ def uebersicht(stand: dict) -> str:
     inhalt = (f"<div class='kacheln'><div class='kachel'><b>{len(paesse)}</b>Artikel gelesen</div>"
               f"<div class='kachel'><b>{frei}</b>Pässe geprüft und angeboten</div>"
               f"<div class='kachel'><b>{len(paesse) - frei}</b>gesperrt (Prüfung nicht bestanden)</div>"
-              f"<div class='kachel'><b>{stand['sekunden']} s</b>lesen, wandeln, prüfen</div></div>"
+              f"<div class='kachel'><b>{str(stand['sekunden']).replace('.', ',')} s</b>lesen, wandeln, prüfen</div></div>"
               "<table><tr><th>Produkt</th><th>Brandverhalten</th><th>Prüfungen (GTIN · IDTA-Pflichtangaben · "
               "AAS-Metamodell · SHACL)</th><th>Status</th></tr>" + "".join(zeilen) + "</table>"
               "<p class='klein'>Quelle: Bestandsdatenbank (MariaDB). Gewandelt in Verwaltungsschalen nach IDTA "
@@ -72,7 +78,7 @@ def pass_seite(p) -> str:
         for sm in p.umgebung["submodels"]) if p.freigegeben else ""
     inhalt = (
         f"<div class='kacheln'><div class='kachel'>Brandverhalten<div class='gross'>{escape(a.brandverhalten)}</div>"
-        f"EN 13501-6</div><div class='kachel'>CO₂-Fußabdruck A1–A3<div class='gross'>{a.pcf_kg_co2e_100m:.1f} kg</div>"
+        f"EN 13501-6</div><div class='kachel'>CO₂-Fußabdruck A1–A3<div class='gross'>{_zahl(a.pcf_kg_co2e_100m, 1)} kg</div>"
         f"je Ring zu 100 m (erfunden)</div><div class='kachel'>Status<div class='gross'>"
         f"{'frei' if p.freigegeben else 'gesperrt'}</div>{'im Datenraum angeboten' if p.freigegeben else 'Prüfung nicht bestanden'}"
         f"</div></div><h2>Auf einen Blick</h2><dl>"
@@ -81,7 +87,7 @@ def pass_seite(p) -> str:
         f"<dt>GTIN · Artikelnummer</dt><dd>{escape(a.gtin)} · {escape(a.artikelnummer)}</dd>"
         f"<dt>Leistungserklärung</dt><dd>Nr. {escape(a.dop_nummer)} vom {a.dop_datum:%d.%m.%Y}, {escape(a.norm)}, "
         f"Bewertungssystem {escape(a.avcp)}</dd><dt>Verwendungszweck</dt><dd>{escape(a.verwendungszweck)}</dd>"
-        f"<dt>Aufbau</dt><dd>{a.aderzahl} × {a.querschnitt_mm2} mm², {escape(a.nennspannung)}, {escape(a.leiter)}, "
+        f"<dt>Aufbau</dt><dd>{a.aderzahl} × {_zahl(a.querschnitt_mm2)} mm², {escape(a.nennspannung)}, {escape(a.leiter)}, "
         f"{'halogenfrei' if a.halogenfrei else 'nicht halogenfrei'}</dd></dl>"
         f"<h2>Prüfungen</h2><table><tr><th>Prüfung</th><th>Ergebnis</th><th>Meldungen</th></tr>{befunde}</table>"
         + (f"<h2>Verwaltungsschale</h2><table><tr><th>Teilmodell</th><th>Semantik</th><th></th></tr>{teilmodelle}</table>"
@@ -90,17 +96,27 @@ def pass_seite(p) -> str:
     return _seite(f"Produktpass: {a.bezeichnung}", f"{h.name} · gewandelt in {p.millisekunden:.0f} ms", inhalt)
 
 
-def ablauf_seite(bericht: dict | None) -> str:
+def ablauf_seite(bericht: dict | None, gaia_x: dict | None = None) -> str:
     if not bericht:
         return _seite("Ablauf im Datenraum", "noch kein Lauf", "<p>Noch kein Ablauf gemessen.</p>")
     schritte = "".join(f"<tr><td>{escape(s['schritt'])}</td><td>{_marke(s['ok'], 'ok', 'Fehler')}</td>"
                        f"<td>{s['sekunden']:.2f} s</td></tr>" for s in bericht["schritte"])
     pruef = "".join(f"<tr><td>{escape(x['pruefung'])}</td><td>{_marke(x['bestanden'])}</td></tr>"
                     for x in bericht["pruefungen"])
-    inhalt = (f"<div class='kacheln'><div class='kachel'><b>{len(bericht['schritte'])}</b>Schritte</div>"
-              f"<div class='kachel'><b>{sum(x['bestanden'] for x in bericht['pruefungen'])}/{len(bericht['pruefungen'])}"
-              f"</b>Prüfungen bestanden</div><div class='kachel'><b>{bericht['gesamt_sekunden']} s</b>gesamt</div></div>"
+    erhalten = "".join(f"<tr><td>{escape(x['asset'])}</td><td>{x['bytes']:,} Byte".replace(",", ".") +
+                       f"</td><td><code>{escape(x['sha256'][:16])}…</code></td></tr>" for x in bericht.get("abgerufen", []))
+    gx = ""
+    if gaia_x is not None:
+        gx = (f"<div class='kachel'><b>{len(gaia_x['meldungen'])}</b>Meldungen der Gaia-X-Prüfung"
+              f"<div class='klein'>{escape(gaia_x['formen'])}</div></div>")
+    inhalt = (f"<div class='kacheln'><div class='kachel'><b>{sum(x['bestanden'] for x in bericht['pruefungen'])} von "
+              f"{len(bericht['pruefungen'])}</b>Prüfungen bestanden</div>"
+              f"<div class='kachel'><b>{len(bericht.get('abgerufen', []))}</b>Pässe per Vertrag abgerufen</div>"
+              f"<div class='kachel'><b>{str(bericht['gesamt_sekunden']).replace('.', ',')} s</b>ganzer Ablauf, "
+              f"{len(bericht['schritte'])} Schritte</div>{gx}</div>"
               f"<h2>Prüfungen</h2><table><tr><th>Prüfung</th><th>Ergebnis</th></tr>{pruef}</table>"
+              f"<h2>Beim Elektrobetrieb angekommen</h2><table><tr><th>Datenangebot</th><th>Größe</th><th>SHA-256</th></tr>"
+              f"{erhalten}</table>"
               f"<h2>Schritte</h2><table><tr><th>Schritt</th><th></th><th>Dauer</th></tr>{schritte}</table>"
               f"<p class='klein'>Gemessen {escape(bericht['erzeugt'])} (UTC).</p>")
     return _seite("Ablauf im Datenraum", "Aussteller → Hersteller → Elektrobetrieb über die Construct-X-Konnektoren",
