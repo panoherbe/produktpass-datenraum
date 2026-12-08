@@ -4,31 +4,51 @@
 automatisch und teilt sie über einen Datenraum nur mit den Betrieben, die sie sehen dürfen. Das läuft heute, auf den
 offenen Komponenten von [Construct-X](https://github.com/project-construct-x).**
 
-<!-- RUNDGANG -->
+![Rundgang in fünf Szenen: Übersicht des Herstellers mit vier geprüften und einem gesperrten Pass, ein Pass mit Brandverhalten, CO₂-Fußabdruck und Leistungserklärung, vier Prüfungen und vier Teilmodelle nach IDTA, der gesperrte Pass mit den SHACL-Meldungen, der Ablauf im Datenraum mit allen Prüfungen und den angekommenen Pässen](medien/rundgang.gif)
+
+Rundgang, 66 s, ohne Ton, aufgenommen am 08.12.2026: [MP4 herunterladen](medien/rundgang.mp4) (2,4 MB).
+
+<details><summary>Untertitel als Text</summary>
+
+1. Aus der Bestandsdatenbank: fünf Artikel, vier Pässe angeboten. *(Beispieldaten, erfunden. Gelesen, gewandelt und
+   geprüft in Sekunden.)*
+2. Ein Pass: Brandverhalten, CO₂-Fußabdruck, Leistungserklärung. *(Kabel als Bauprodukt nach EN 50575.)*
+3. Vier Prüfungen, dann vier Teilmodelle nach IDTA. *(AAS-Metamodell, IDTA-Pflichtangaben, Construct-X-SHACL, Regeln
+   nach EN 13501-6 und EN 50575.)*
+4. Ein eingespielter Fehler bleibt gesperrt. *(Simuliert: Klasse Eca mit Zusatzklasse und falschem Bewertungssystem.)*
+5. Im Datenraum: Vertrag und Abruf über Construct-X-Konnektoren. *(did:web, Mitgliedsnachweis mit Rolle, DSP-Vertrag,
+   Data Plane. Den Prüfbericht sieht der Betrieb nicht.)*
+
+</details>
+
+| | |
+|---|---|
+| ![Übersicht des Herstellers: 5 Artikel gelesen, 4 Pässe geprüft und angeboten, 1 gesperrt](medien/1-uebersicht.jpg) | ![Ein Pass mit Brandverhalten, CO₂-Fußabdruck und Leistungserklärung](medien/2-pass.jpg) |
+| ![Vier Prüfungen bestanden, Verwaltungsschale mit vier Teilmodellen](medien/3-pruefungen.jpg) | ![Gesperrter Pass: die SHACL-Regeln nennen beide eingespielten Fehler](medien/4-gesperrt.jpg) |
 
 ## Was Sie brauchen → läuft hier schon
 
-Gemessen am 07.12.2026, Ergebnisdateien in [`nachweis/2026-12-07/`](nachweis/2026-12-07/). Alle Hersteller- und
+Gemessen am 08.12.2026, Ergebnisdateien in [`nachweis/2026-12-08/`](nachweis/2026-12-08/). Alle Hersteller- und
 Produktdaten sind **erfundene Beispieldaten**.
 
 | Was Sie brauchen | Läuft hier schon | Gemessen |
 |---|---|---|
 | Produktpass aus den vorhandenen Daten, ohne Abtippen | Liest die Bestandsdatenbank (MySQL/MariaDB) und baut je Produkt eine **Verwaltungsschale (AAS)** mit vier Teilmodellen: DPP-Metadaten nach **IDTA 02099-1** (stützt sich auf EN 18223), Typenschild **IDTA 02006-3-0**, CO₂-Fußabdruck **IDTA 02023-1-0** (EN 15804, A1–A3) und Leistungserklärung | 5 Artikel gelesen, 4 Teilmodelle je Pass |
 | Nur geprüfte Daten verlassen das Haus | Prüft jeden Pass gegen das AAS-Metamodell, die Pflichtangaben der IDTA-Vorlagen, die **SHACL-Regeln der Construct-X-Kernontologien** und fachliche Regeln für Kabel (EN 13501-6, EN 50575) | 4 freigegeben, 1 gesperrt (Fehler mit Absicht eingespielt) |
-| Datenraum mit souveränen Konnektoren | **Construct-X-Konnektor (Eclipse Dataspace Components) und Construct-X-Wallet, aus den öffentlichen Quellen gebaut**; did:web, Mitgliedsnachweis als Verifiable Credential, Vertrag über das Dataspace Protocol, Abruf über die Data Plane | 4 von 4 Pässen unverändert angekommen (SHA-256), ganzer Ablauf 27,2 s |
+| Datenraum mit souveränen Konnektoren | **Construct-X-Konnektor (Eclipse Dataspace Components) und Construct-X-Wallet, aus den öffentlichen Quellen gebaut**; did:web, Mitgliedsnachweis als Verifiable Credential, Vertrag über das Dataspace Protocol, Abruf über die Data Plane | 4 von 4 Pässen unverändert angekommen (SHA-256), ganzer Ablauf 30,6 s |
 | Nutzungsbedingungen, die wirklich gelten | Rollen im Mitgliedsnachweis, ausgewertet von der ABAC-Erweiterung des Construct-X-Konnektors: Katalog und Vertrag nur für berechtigte Rollen | Prüfbericht für den Elektrobetrieb unsichtbar; Verträge nur für Fachbetriebe |
 | Gaia-X-konforme Beschreibung des Angebots | Selbstbeschreibung (Teilnehmer, Dienstangebot, Ressource), geprüft gegen die **offiziellen Gaia-X-Formen** (Ontologie 2.5.0) | 0 Meldungen |
-| Betrieb, Tests und Auslieferung | Docker Compose für den ganzen Datenraum, **Helm-Chart** für den Dienst, CI mit Tests, Geheimnis- und Schwachstellen-Scan und einem Probelauf auf Kubernetes | Start aller 12 Container in 17 s; 11 Tests grün |
+| Betrieb, Tests und Auslieferung | Docker Compose für den ganzen Datenraum, **Helm-Chart** für den Dienst, CI mit Tests, Geheimnis- und Schwachstellen-Scan und einem Probelauf auf Kubernetes | alle 11 Dienste in 18 s gestartet; 11 Tests grün |
 
 ## Was Sie heute schon prüfen können
 
-- **Ergebnis lesen (eine Minute):** [`nachweis/2026-12-07/ablauf.json`](nachweis/2026-12-07/ablauf.json) zeigt jeden der
+- **Ergebnis lesen (eine Minute):** [`nachweis/2026-12-08/ablauf.json`](nachweis/2026-12-08/ablauf.json) zeigt jeden der
   49 Schritte mit Dauer und die 8 Prüfungen; ein abgerufener Pass liegt in
-  [`nachweis/2026-12-07/abgerufen/`](nachweis/2026-12-07/abgerufen/).
-- **Gaia-X prüfen:** [`gaia-x-selbstbeschreibung.jsonld`](nachweis/2026-12-07/gaia-x-selbstbeschreibung.jsonld) und das
-  Prüfergebnis [`gaia-x-pruefung.json`](nachweis/2026-12-07/gaia-x-pruefung.json).
+  [`nachweis/2026-12-08/abgerufen/`](nachweis/2026-12-08/abgerufen/).
+- **Gaia-X prüfen:** [`gaia-x-selbstbeschreibung.jsonld`](nachweis/2026-12-08/gaia-x-selbstbeschreibung.jsonld) und das
+  Prüfergebnis [`gaia-x-pruefung.json`](nachweis/2026-12-08/gaia-x-pruefung.json).
 - **Selbst laufen lassen:** siehe [Technik](#technik-für-die-it). Drei Befehle, etwa 8 Minuten beim ersten Mal (der Bau
-  von Konnektor und Wallet dauert am längsten), danach 17 s Start und 27 s Ablauf.
+  von Konnektor und Wallet dauert am längsten), danach 18 s Start und 31 s Ablauf.
 
 ## Wie der Ablauf aussieht
 
@@ -83,8 +103,8 @@ Voraussetzungen: Docker mit Compose, etwa 8 GB freier Arbeitsspeicher, Internet 
 
 ```bash
 bau/upstream-bauen.sh          # holt Construct-X-Quellen in festen Ständen, baut Konnektor und Wallet (ca. 6 min)
-datenraum/start.sh             # startet Testbed, Bestandsdatenbank und Produktpass-Dienst (ca. 17 s)
-datenraum/start.sh ablauf      # ganzer Ablauf, Ergebnis in nachweis/<Datum>/ (ca. 27 s)
+datenraum/start.sh             # startet Testbed, Bestandsdatenbank und Produktpass-Dienst (ca. 18 s)
+datenraum/start.sh ablauf      # ganzer Ablauf, Ergebnis in nachweis/<Datum>/ (ca. 31 s)
 datenraum/start.sh stopp       # alles beenden und Daten löschen
 ```
 
