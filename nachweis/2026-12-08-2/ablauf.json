@@ -1,0 +1,446 @@
+{
+  "erzeugt": "2026-12-08T01:55:03+00:00",
+  "gesamt_sekunden": 35.43,
+  "schritte": [
+    {
+      "schritt": "Aussteller: Teilnehmer und did:web anlegen",
+      "ok": true,
+      "sekunden": 0.076
+    },
+    {
+      "schritt": "Aussteller: Inhaber user-consumer eintragen",
+      "ok": true,
+      "sekunden": 0.015
+    },
+    {
+      "schritt": "Aussteller: Inhaber user-provider eintragen",
+      "ok": true,
+      "sekunden": 0.008
+    },
+    {
+      "schritt": "Aussteller: Bestätigung mit Rollen (Typ dev) anlegen",
+      "ok": true,
+      "sekunden": 0.011
+    },
+    {
+      "schritt": "Aussteller: Nachweisart MembershipCredential festlegen",
+      "ok": true,
+      "sekunden": 0.017
+    },
+    {
+      "schritt": "Elektrobetrieb: Teilnehmer und did:web anlegen",
+      "ok": true,
+      "sekunden": 0.057
+    },
+    {
+      "schritt": "Elektrobetrieb: STS-Geheimnis in den Vault",
+      "ok": true,
+      "sekunden": 0.001
+    },
+    {
+      "schritt": "Elektrobetrieb: DID-Dokument abrufen (did:web)",
+      "ok": true,
+      "sekunden": 0.003
+    },
+    {
+      "schritt": "Elektrobetrieb: Mitgliedsnachweis beim Aussteller anfordern",
+      "ok": true,
+      "sekunden": 0.018
+    },
+    {
+      "schritt": "Hersteller: Teilnehmer und did:web anlegen",
+      "ok": true,
+      "sekunden": 0.061
+    },
+    {
+      "schritt": "Hersteller: STS-Geheimnis in den Vault",
+      "ok": true,
+      "sekunden": 0.001
+    },
+    {
+      "schritt": "Hersteller: DID-Dokument abrufen (did:web)",
+      "ok": true,
+      "sekunden": 0.004
+    },
+    {
+      "schritt": "Hersteller: Mitgliedsnachweis beim Aussteller anfordern",
+      "ok": true,
+      "sekunden": 0.016
+    },
+    {
+      "schritt": "Elektrobetrieb: Mitgliedsnachweis ausgestellt?",
+      "ok": true,
+      "sekunden": 1.524
+    },
+    {
+      "schritt": "Hersteller: Mitgliedsnachweis ausgestellt?",
+      "ok": true,
+      "sekunden": 0.019
+    },
+    {
+      "schritt": "Bestandsplattform: Stammdaten direkt aus der Datenbank lesen",
+      "ok": true,
+      "sekunden": 0.037
+    },
+    {
+      "schritt": "Bestandsplattform: Stammdaten über den REST-Adapter (PHP) lesen",
+      "ok": true,
+      "sekunden": 0.002
+    },
+    {
+      "schritt": "Hersteller: Richtlinie 'mitglieder' anlegen",
+      "ok": true,
+      "sekunden": 0.055
+    },
+    {
+      "schritt": "Hersteller: Richtlinie 'fachbetriebe' anlegen",
+      "ok": true,
+      "sekunden": 0.013
+    },
+    {
+      "schritt": "Hersteller: Richtlinie 'pruefstellen' anlegen",
+      "ok": true,
+      "sekunden": 0.011
+    },
+    {
+      "schritt": "Hersteller: Datenangebot 'produktpass-mk-cat7-4x2' anlegen",
+      "ok": true,
+      "sekunden": 0.016
+    },
+    {
+      "schritt": "Hersteller: Vertragsangebot für 'produktpass-mk-cat7-4x2'",
+      "ok": true,
+      "sekunden": 0.012
+    },
+    {
+      "schritt": "Hersteller: Datenangebot 'produktpass-mk-h07z1-1x6' anlegen",
+      "ok": true,
+      "sekunden": 0.009
+    },
+    {
+      "schritt": "Hersteller: Vertragsangebot für 'produktpass-mk-h07z1-1x6'",
+      "ok": true,
+      "sekunden": 0.008
+    },
+    {
+      "schritt": "Hersteller: Datenangebot 'produktpass-mk-nhxmh-3x25' anlegen",
+      "ok": true,
+      "sekunden": 0.008
+    },
+    {
+      "schritt": "Hersteller: Vertragsangebot für 'produktpass-mk-nhxmh-3x25'",
+      "ok": true,
+      "sekunden": 0.008
+    },
+    {
+      "schritt": "Hersteller: Datenangebot 'produktpass-mk-nymj-3x15' anlegen",
+      "ok": true,
+      "sekunden": 0.008
+    },
+    {
+      "schritt": "Hersteller: Vertragsangebot für 'produktpass-mk-nymj-3x15'",
+      "ok": true,
+      "sekunden": 0.007
+    },
+    {
+      "schritt": "Hersteller: Datenangebot 'pruefbericht-brandverhalten' anlegen",
+      "ok": true,
+      "sekunden": 0.007
+    },
+    {
+      "schritt": "Hersteller: Vertragsangebot für 'pruefbericht-brandverhalten'",
+      "ok": true,
+      "sekunden": 0.007
+    },
+    {
+      "schritt": "Negativprobe: Hersteller bietet den gesperrten Pass an (Prüfstatus 'gesperrt')",
+      "ok": true,
+      "sekunden": 0.007
+    },
+    {
+      "schritt": "Negativprobe: Hersteller bietet den gesperrten Pass an (ohne Prüfstatus)",
+      "ok": true,
+      "sekunden": 0.004
+    },
+    {
+      "schritt": "Betrieb: Katalog des Herstellers abrufen (DSP)",
+      "ok": true,
+      "sekunden": 0.435
+    },
+    {
+      "schritt": "Betrieb: Vertrag für 'produktpass-mk-cat7-4x2' verhandeln (DSP)",
+      "ok": true,
+      "sekunden": 0.076
+    },
+    {
+      "schritt": "Betrieb: Vertrag 'produktpass-mk-cat7-4x2' abgeschlossen?",
+      "ok": true,
+      "sekunden": 4.064
+    },
+    {
+      "schritt": "Betrieb: Übertragung 'produktpass-mk-cat7-4x2' starten (HttpData-PULL)",
+      "ok": true,
+      "sekunden": 0.018
+    },
+    {
+      "schritt": "Betrieb: Zugangstoken (EDR) für 'produktpass-mk-cat7-4x2'",
+      "ok": true,
+      "sekunden": 3.032
+    },
+    {
+      "schritt": "Betrieb: 'produktpass-mk-cat7-4x2' über die Data Plane abrufen",
+      "ok": true,
+      "sekunden": 0.033
+    },
+    {
+      "schritt": "Betrieb: Vertrag für 'produktpass-mk-h07z1-1x6' verhandeln (DSP)",
+      "ok": true,
+      "sekunden": 0.009
+    },
+    {
+      "schritt": "Betrieb: Vertrag 'produktpass-mk-h07z1-1x6' abgeschlossen?",
+      "ok": true,
+      "sekunden": 5.037
+    },
+    {
+      "schritt": "Betrieb: Übertragung 'produktpass-mk-h07z1-1x6' starten (HttpData-PULL)",
+      "ok": true,
+      "sekunden": 0.015
+    },
+    {
+      "schritt": "Betrieb: Zugangstoken (EDR) für 'produktpass-mk-h07z1-1x6'",
+      "ok": true,
+      "sekunden": 2.013
+    },
+    {
+      "schritt": "Betrieb: 'produktpass-mk-h07z1-1x6' über die Data Plane abrufen",
+      "ok": true,
+      "sekunden": 0.011
+    },
+    {
+      "schritt": "Betrieb: Vertrag für 'produktpass-mk-nhxmh-3x25' verhandeln (DSP)",
+      "ok": true,
+      "sekunden": 0.011
+    },
+    {
+      "schritt": "Betrieb: Vertrag 'produktpass-mk-nhxmh-3x25' abgeschlossen?",
+      "ok": true,
+      "sekunden": 4.031
+    },
+    {
+      "schritt": "Betrieb: Übertragung 'produktpass-mk-nhxmh-3x25' starten (HttpData-PULL)",
+      "ok": true,
+      "sekunden": 0.007
+    },
+    {
+      "schritt": "Betrieb: Zugangstoken (EDR) für 'produktpass-mk-nhxmh-3x25'",
+      "ok": true,
+      "sekunden": 2.012
+    },
+    {
+      "schritt": "Betrieb: 'produktpass-mk-nhxmh-3x25' über die Data Plane abrufen",
+      "ok": true,
+      "sekunden": 0.009
+    },
+    {
+      "schritt": "Betrieb: Vertrag für 'produktpass-mk-nymj-3x15' verhandeln (DSP)",
+      "ok": true,
+      "sekunden": 0.007
+    },
+    {
+      "schritt": "Betrieb: Vertrag 'produktpass-mk-nymj-3x15' abgeschlossen?",
+      "ok": true,
+      "sekunden": 4.025
+    },
+    {
+      "schritt": "Betrieb: Übertragung 'produktpass-mk-nymj-3x15' starten (HttpData-PULL)",
+      "ok": true,
+      "sekunden": 0.009
+    },
+    {
+      "schritt": "Betrieb: Zugangstoken (EDR) für 'produktpass-mk-nymj-3x15'",
+      "ok": true,
+      "sekunden": 2.013
+    },
+    {
+      "schritt": "Betrieb: 'produktpass-mk-nymj-3x15' über die Data Plane abrufen",
+      "ok": true,
+      "sekunden": 0.008
+    },
+    {
+      "schritt": "Hersteller (ohne Fachbetriebs-Rolle): Katalog über DSP abrufen",
+      "ok": true,
+      "sekunden": 0.072
+    },
+    {
+      "schritt": "Hersteller (Rolle Hersteller) für 'produktpass-mk-cat7-4x2': Vertrag verhandeln (DSP)",
+      "ok": true,
+      "sekunden": 0.009
+    },
+    {
+      "schritt": "Hersteller (Rolle Hersteller) für 'produktpass-mk-cat7-4x2': Verhandlung beendet?",
+      "ok": true,
+      "sekunden": 3.026
+    },
+    {
+      "schritt": "Betrieb: verborgenes Prüfbericht-Angebot: Vertrag verhandeln (DSP)",
+      "ok": true,
+      "sekunden": 0.018
+    },
+    {
+      "schritt": "Betrieb: verborgenes Prüfbericht-Angebot: Verhandlung beendet?",
+      "ok": true,
+      "sekunden": 3.023
+    }
+  ],
+  "pruefungen": [
+    {
+      "pruefung": "DID-Dokumente über did:web abrufbar",
+      "bestanden": true,
+      "wert": null
+    },
+    {
+      "pruefung": "Beide Seiten halten einen MembershipCredential des Ausstellers",
+      "bestanden": true,
+      "wert": null
+    },
+    {
+      "pruefung": "REST-Adapter (PHP) liefert dieselben Stammdaten wie die Datenbank",
+      "bestanden": true,
+      "wert": "144 Felder gleich (5 Artikel, 1 Hersteller); Produktpass-Dienst liest über rest"
+    },
+    {
+      "pruefung": "Gesperrte Pässe werden nicht angeboten",
+      "bestanden": true,
+      "wert": "1 von 5 gesperrt"
+    },
+    {
+      "pruefung": "Konnektor-Erweiterung (Java) weist den gesperrten Pass ab",
+      "bestanden": true,
+      "wert": "Prüfstatus 'gesperrt': HTTP 400, ohne Prüfstatus: HTTP 400; Angebot danach: HTTP 404"
+    },
+    {
+      "pruefung": "Katalog zeigt alle Produktpässe",
+      "bestanden": true,
+      "wert": [
+        "produktpass-mk-cat7-4x2",
+        "produktpass-mk-h07z1-1x6",
+        "produktpass-mk-nhxmh-3x25",
+        "produktpass-mk-nymj-3x15"
+      ]
+    },
+    {
+      "pruefung": "Katalog verbirgt den Prüfbericht (nur für Prüfstellen)",
+      "bestanden": true,
+      "wert": null
+    },
+    {
+      "pruefung": "'produktpass-mk-cat7-4x2': Vertrag abgeschlossen und Pass unverändert angekommen (SHA-256)",
+      "bestanden": true,
+      "wert": "c8c981bc07c3da10"
+    },
+    {
+      "pruefung": "'produktpass-mk-h07z1-1x6': Vertrag abgeschlossen und Pass unverändert angekommen (SHA-256)",
+      "bestanden": true,
+      "wert": "9d84c19162abe260"
+    },
+    {
+      "pruefung": "'produktpass-mk-nhxmh-3x25': Vertrag abgeschlossen und Pass unverändert angekommen (SHA-256)",
+      "bestanden": true,
+      "wert": "314a6c53a1dbc345"
+    },
+    {
+      "pruefung": "'produktpass-mk-nymj-3x15': Vertrag abgeschlossen und Pass unverändert angekommen (SHA-256)",
+      "bestanden": true,
+      "wert": "95d2df0c656ed633"
+    },
+    {
+      "pruefung": "Vertrag nur für Fachbetriebe: Mitglied ohne diese Rolle bekommt keinen Vertrag",
+      "bestanden": true,
+      "wert": "Verhandlung TERMINATED, kein Vertrag; Regel 'contract.negotiation' nicht erfüllt"
+    },
+    {
+      "pruefung": "Verborgenes Prüfbericht-Angebot: Anfrage des Elektrobetriebs endet ohne Vertrag",
+      "bestanden": true,
+      "wert": "Verhandlung TERMINATED, kein Vertrag; Regel 'catalog' nicht erfüllt"
+    }
+  ],
+  "alle_pruefungen_bestanden": true,
+  "abgerufen": [
+    {
+      "asset": "produktpass-mk-cat7-4x2",
+      "bytes": 23230,
+      "sha256": "c8c981bc07c3da10183b829ddbbea413871739aed4132cee721789e0c4e327ed",
+      "vertrag": "8c07bc07-b918-4364-ad09-4e32684d703b"
+    },
+    {
+      "asset": "produktpass-mk-h07z1-1x6",
+      "bytes": 23227,
+      "sha256": "9d84c19162abe2609d5ef81d3be50a31ff1343875ec1d2e761f8f9171a9f144b",
+      "vertrag": "d7612779-e1f8-4891-8269-047c1cc44e62"
+    },
+    {
+      "asset": "produktpass-mk-nhxmh-3x25",
+      "bytes": 23238,
+      "sha256": "314a6c53a1dbc3455df266734517fa40d21c67d41ad62abfd8d399cdbdb03941",
+      "vertrag": "c8e7cc20-4dbe-4003-93a2-8e74f57a22c8"
+    },
+    {
+      "asset": "produktpass-mk-nymj-3x15",
+      "bytes": 22475,
+      "sha256": "95d2df0c656ed633d139a5ff861e5c1139eefcd51eddda35b63a6f9b1006908a",
+      "vertrag": "4bba0d6b-4472-4e0b-8f95-61a909692d85"
+    }
+  ],
+  "angebote": [
+    "produktpass-mk-cat7-4x2",
+    "produktpass-mk-h07z1-1x6",
+    "produktpass-mk-nhxmh-3x25",
+    "produktpass-mk-nymj-3x15",
+    "pruefbericht-brandverhalten"
+  ],
+  "quellenvergleich": {
+    "artikel": 5,
+    "hersteller": 1,
+    "felder": 144,
+    "abweichungen": [],
+    "dienst": {
+      "quelle": "rest",
+      "adresse": "http://adapter-php:8080/api/artikel"
+    }
+  },
+  "negativproben": {
+    "gesperrt_anbieten": {
+      "asset": "produktpass-mk-nymj-5x25",
+      "antworten": {
+        "Prüfstatus 'gesperrt'": {
+          "http": 400,
+          "antwort": "[{\"message\":\"Datenangebot mit Prüfstatus 'gesperrt' abgewiesen: Der Konnektor des Herstellers nimmt nur geprüfte Pässe an (pruefstatus = freigegeben)\",\"type\":\"ValidationFailure\",\"path\":\"https://w3id.org/edc/v0.0.1/ns/properties/https://w3id.org/edc/v0.0.1/ns/pruefstatus\",\"invalidValue\":\"gesperrt\"}]"
+        },
+        "ohne Prüfstatus": {
+          "http": 400,
+          "antwort": "[{\"message\":\"Datenangebot ohne Prüfstatus abgewiesen: Der Konnektor des Herstellers nimmt nur geprüfte Pässe an (pruefstatus = freigegeben)\",\"type\":\"ValidationFailure\",\"path\":\"https://w3id.org/edc/v0.0.1/ns/properties/https://w3id.org/edc/v0.0.1/ns/pruefstatus\",\"invalidValue\":null}]"
+        }
+      },
+      "angebot_danach_http": 404
+    },
+    "ohne_fachbetriebsrolle": {
+      "verhandlung": "16b8ec01-0d5f-4a85-bd88-0aa1a8b05606",
+      "state": "TERMINATED",
+      "vertrag": null,
+      "regel_nicht_erfuellt": "contract.negotiation",
+      "grund": "Contract offer is not valid: Policy in scope contract.negotiation not fulfilled: [Permission constraints: [Constraint 'https://w3id.org/constructx/credentials/v0.1/MembershipCredential.credentialSubject.rolle' IS_ANY_OF '[\\\"Elektrofachbetrieb\\\", \\\"Planer\\"
+    },
+    "verborgenes_angebot": {
+      "verhandlung": "2b78257b-a620-4b36-bc1b-c1dd001375a8",
+      "state": "TERMINATED",
+      "vertrag": null,
+      "regel_nicht_erfuellt": "catalog",
+      "grund": "Contract offer is not valid: Policy in scope catalog not fulfilled: [Permission constraints: [Constraint 'https://w3id.org/constructx/credentials/v0.1/MembershipCredential.credentialSubject.rolle' IS_ANY_OF '[\\\"Prüfstelle\\"
+    }
+  },
+  "construct_x": {
+    "connector": "constructx-edc",
+    "wallet": "con-x-wallet-sql-vault"
+  }
+}
