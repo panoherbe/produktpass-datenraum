@@ -4,7 +4,7 @@
 automatisch und teilt sie über einen Datenraum nur mit den Betrieben, die sie sehen dürfen. Das läuft heute, auf den
 offenen Komponenten von [Construct-X](https://github.com/project-construct-x).**
 
-**[▶ Rundgang ansehen (66 s)](medien/rundgang.mp4)** · gemessen am 08.12.2026 mit erfundenen Beispieldaten:
+**[▶ Rundgang ansehen (66 s)](https://www.panoherbe.com/projekte#produktpass-datenraum)** · gemessen am 08.12.2026 mit erfundenen Beispieldaten:
 **4 von 4** freigegebenen Pässen per Vertrag unverändert angekommen · **13 von 13** Prüfungen bestanden ·
 **0 Meldungen** bei der Gaia-X-Prüfung
 
