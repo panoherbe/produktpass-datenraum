@@ -10,6 +10,7 @@ import os
 import threading
 import time
 from pathlib import Path
+from urllib.parse import urlparse
 
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse
@@ -19,6 +20,9 @@ from wandler import gaiax, paesse, quelle
 from . import seiten
 
 DSN = os.environ.get("BESTAND_DSN", "mysql://produktpass:nur-lokal-im-testnetz@bestand-db:3306/bestand")
+# Woher die Stammdaten kommen: db (direkt aus MySQL/MariaDB) oder rest (REST-Adapter der Plattform, adapter-php/)
+QUELLE = os.environ.get("QUELLE", "db")
+REST = os.environ.get("BESTAND_REST", "http://adapter-php:8080")
 ONTOLOGIEN = os.environ.get("ONTOLOGIEN", "/upstream/constructx-ontologies")
 NACHWEIS = Path(os.environ.get("NACHWEIS", "/nachweis"))
 
@@ -27,11 +31,27 @@ _stand: dict = {"paesse": [], "geladen": None, "sekunden": None, "fehler": None}
 _sperre = threading.Lock()
 
 
+def stammdaten():
+    if QUELLE == "rest":
+        return quelle.lesen_rest(REST)
+    if QUELLE == "db":
+        return quelle.lesen(DSN)
+    raise ValueError(f"QUELLE={QUELLE!r}: erlaubt sind db und rest")
+
+
+def quelle_text() -> dict:
+    """Welche Quelle gilt, ohne Zugangsdaten."""
+    if QUELLE == "rest":
+        return {"quelle": "rest", "adresse": f"{REST.rstrip('/')}/api/artikel"}
+    u = urlparse(DSN)
+    return {"quelle": QUELLE, "adresse": f"{u.hostname}:{u.port or 3306}{u.path}"}
+
+
 def laden(versuche: int = 30) -> None:
     for i in range(versuche):
         try:
             t0 = time.perf_counter()
-            hersteller, artikel = quelle.lesen(DSN)
+            hersteller, artikel = stammdaten()
             liste = paesse.alle(hersteller, artikel, ONTOLOGIEN)
             with _sperre:
                 _stand.update(paesse=liste, geladen=time.strftime("%Y-%m-%dT%H:%M:%S%z"),
@@ -65,7 +85,7 @@ def lebt():
 @app.get("/gesund")
 def gesund():
     """Bereit erst, wenn die Pässe geladen und geprüft sind (Kubernetes-Readiness, Docker-Healthcheck)."""
-    stand = {"geladen": _stand["geladen"], "paesse": len(_stand["paesse"]), "fehler": _stand["fehler"]}
+    stand = {"geladen": _stand["geladen"], "paesse": len(_stand["paesse"]), "fehler": _stand["fehler"], **quelle_text()}
     return JSONResponse(stand, status_code=200 if _stand["paesse"] else 503)
 
 
@@ -119,7 +139,7 @@ def agb():
 
 @app.get("/", response_class=HTMLResponse)
 def uebersicht():
-    return seiten.uebersicht(_stand)
+    return seiten.uebersicht(_stand, quelle_text())
 
 
 @app.get("/pass/{pid}", response_class=HTMLResponse)

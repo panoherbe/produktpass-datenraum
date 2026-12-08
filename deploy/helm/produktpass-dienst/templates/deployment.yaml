@@ -21,6 +21,8 @@ spec:
           env:
             - name: BESTAND_DSN
               valueFrom: {secretKeyRef: {name: {{ .Values.bestand.secretName }}, key: {{ .Values.bestand.secretKey }}}}
+            - {name: QUELLE, value: {{ .Values.bestand.quelle | quote }}}
+            - {name: BESTAND_REST, value: {{ .Values.bestand.rest | quote }}}
             - {name: NACHWEIS, value: /tmp/nachweis}
           readinessProbe:
             httpGet: {path: /gesund, port: http}

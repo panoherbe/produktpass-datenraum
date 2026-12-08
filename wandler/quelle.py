@@ -1,7 +1,15 @@
-"""Stammdaten aus der Bestandsplattform lesen (MySQL/MariaDB) und als Python-Objekte bereitstellen."""
+"""Stammdaten aus der Bestandsplattform lesen und als Python-Objekte bereitstellen.
+
+Zwei Quellen mit demselben Ergebnis:
+  * db:   direkt aus der Datenbank (MySQL/MariaDB), lesen(dsn)
+  * rest: über den REST-Adapter der Plattform (adapter-php/, PHP 8.4), lesen_rest(basis)
+vergleichen() prüft Feld für Feld, dass beide dasselbe liefern.
+"""
 from __future__ import annotations
 
+import json
 import re
+import urllib.request
 from dataclasses import dataclass, fields
 from datetime import date, datetime
 from decimal import Decimal
@@ -105,3 +113,62 @@ def lesen(dsn: str) -> tuple[dict[int, Hersteller], list[Artikel]]:
             c.execute("SELECT * FROM artikel ORDER BY artikelnummer")
             artikel = [_aus_zeile(Artikel, z) for z in c.fetchall()]
     return hersteller, artikel
+
+
+# JSON des REST-Adapters → Python-Typ (Dezimalzahlen kommen als Text, damit sie exakt bleiben)
+_AUS_JSON = {"Decimal": Decimal, "date": date.fromisoformat, "datetime": datetime.fromisoformat}
+
+
+def _aus_json(cls, obj: dict):
+    namen = [f.name for f in fields(cls)]
+    if set(obj) != set(namen):
+        raise ValueError(f"{cls.__name__}: Felder weichen ab: fehlen {sorted(set(namen) - set(obj))}, "
+                         f"zu viel {sorted(set(obj) - set(namen))}")
+    werte = {}
+    for f in fields(cls):
+        v = obj[f.name]
+        typ = str(f.type).replace(" | None", "")
+        werte[f.name] = _AUS_JSON[typ](v) if v is not None and typ in _AUS_JSON else v
+    return cls(**werte)
+
+
+def aus_rest(daten: list[dict]) -> tuple[dict[int, Hersteller], list[Artikel]]:
+    """Antwort von GET /api/artikel (je Artikel mit eingebettetem Hersteller) → (Hersteller, Artikel)."""
+    hersteller: dict[int, Hersteller] = {}
+    artikel = []
+    for zeile in daten:
+        h = _aus_json(Hersteller, zeile["hersteller"])
+        hersteller[h.id] = h
+        artikel.append(_aus_json(Artikel, {k: v for k, v in zeile.items() if k != "hersteller"}))
+    return hersteller, sorted(artikel, key=lambda a: a.artikelnummer)
+
+
+def lesen_rest(basis: str) -> tuple[dict[int, Hersteller], list[Artikel]]:
+    """Liest dieselben Stammdaten über den REST-Adapter der Bestandsplattform: GET <basis>/api/artikel."""
+    req = urllib.request.Request(f"{basis.rstrip('/')}/api/artikel", headers={"Accept": "application/json"})
+    with urllib.request.urlopen(req, timeout=30) as antwort:
+        return aus_rest(json.load(antwort))
+
+
+def vergleichen(a: tuple[dict, list], b: tuple[dict, list]) -> dict:
+    """Feld für Feld: dieselben Datensätze, in jedem Feld derselbe Wert mit demselben Typ.
+
+    a, b: (Hersteller, Artikel) wie von lesen() und lesen_rest(). Ergebnis mit der Zahl der verglichenen Felder und
+    jeder Abweichung als Text (leer, wenn alles gleich ist).
+    """
+    (ha, aa), (hb, ab) = a, b
+    na, nb = {x.artikelnummer: x for x in aa}, {x.artikelnummer: x for x in ab}
+    paare = [(f"Hersteller {k}", ha.get(k), hb.get(k)) for k in sorted(set(ha) | set(hb))]
+    paare += [(f"Artikel {k}", na.get(k), nb.get(k)) for k in sorted(set(na) | set(nb))]
+    felder, abweichungen = 0, []
+    for name, x, y in paare:
+        if x is None or y is None:
+            abweichungen.append(f"{name}: fehlt {'in der zweiten Quelle' if y is None else 'in der ersten Quelle'}")
+            continue
+        for f in fields(x):
+            felder += 1
+            u, v = getattr(x, f.name), getattr(y, f.name)
+            if type(u) is not type(v) or repr(u) != repr(v):
+                abweichungen.append(f"{name}.{f.name}: {u!r} ≠ {v!r}")
+    return {"artikel": len(set(na) | set(nb)), "hersteller": len(set(ha) | set(hb)), "felder": felder,
+            "abweichungen": abweichungen}

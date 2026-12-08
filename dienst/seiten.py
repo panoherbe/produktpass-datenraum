@@ -18,7 +18,12 @@ tr:nth-child(even) td{background:#fafcfc}.ok{color:var(--gruen);font-weight:600}
 a{color:var(--akzent)}h2{font-size:21px;margin:28px 0 10px}.gross{font-size:34px;font-weight:700;color:var(--akzent)}
 dl{display:grid;grid-template-columns:240px 1fr;gap:6px 16px;margin:0}dt{color:var(--grau)}dd{margin:0}
 code{background:var(--hell);padding:1px 5px;border-radius:4px;font-size:14px}
+table.eng td{padding:6px 10px;font-size:15px;line-height:1.35}table.eng th{padding:7px 10px}table.eng .marke{padding:1px 9px}
 """
+
+
+QUELLEN = {"db": "Bestandsdatenbank (MariaDB)",
+           "rest": "REST-Adapter der Bestandsplattform (PHP), nur lesend auf der Bestandsdatenbank (MariaDB)"}
 
 
 def _seite(titel: str, untertitel: str, inhalt: str) -> str:
@@ -39,7 +44,7 @@ def _marke(ok: bool, ja: str = "bestanden", nein: str = "nicht bestanden") -> st
     return f"<span class='marke {'ok' if ok else 'nein'}'>{'✓ ' + ja if ok else '✗ ' + nein}</span>"
 
 
-def uebersicht(stand: dict) -> str:
+def uebersicht(stand: dict, herkunft: dict | None = None) -> str:
     paesse = stand["paesse"]
     if not paesse:
         return _seite("Produktpässe des Herstellers", "lädt …",
@@ -60,7 +65,8 @@ def uebersicht(stand: dict) -> str:
               f"<div class='kachel'><b>{str(stand['sekunden']).replace('.', ',')} s</b>lesen, wandeln, prüfen</div></div>"
               "<table><tr><th>Produkt</th><th>Brandverhalten</th><th>Prüfungen (GTIN · IDTA-Pflichtangaben · "
               "AAS-Metamodell · SHACL)</th><th>Status</th></tr>" + "".join(zeilen) + "</table>"
-              "<p class='klein'>Quelle: Bestandsdatenbank (MariaDB). Gewandelt in Verwaltungsschalen nach IDTA "
+              f"<p class='klein'>Quelle: {QUELLEN.get((herkunft or {}).get('quelle'), 'Bestandsdatenbank (MariaDB)')}. "
+              "Gewandelt in Verwaltungsschalen nach IDTA "
               "02099-1, 02006-3-0, 02023-1-0 und RDF nach den Construct-X-Kernontologien. "
               "<a href='/api/docs'>Schnittstelle</a> · <a href='/ablauf'>letzter Ablauf im Datenraum</a></p>")
     return _seite("Produktpässe des Herstellers", "aus der Bestandsplattform gewandelt, geprüft, im Datenraum "
@@ -114,7 +120,7 @@ def ablauf_seite(bericht: dict | None, gaia_x: dict | None = None) -> str:
               f"<div class='kachel'><b>{len(bericht.get('abgerufen', []))}</b>Pässe per Vertrag abgerufen</div>"
               f"<div class='kachel'><b>{str(bericht['gesamt_sekunden']).replace('.', ',')} s</b>ganzer Ablauf, "
               f"{len(bericht['schritte'])} Schritte</div>{gx}</div>"
-              f"<h2>Prüfungen</h2><table><tr><th>Prüfung</th><th>Ergebnis</th></tr>{pruef}</table>"
+              f"<h2>Prüfungen</h2><table class='eng'><tr><th>Prüfung</th><th>Ergebnis</th></tr>{pruef}</table>"
               f"<h2>Beim Elektrobetrieb angekommen</h2><table><tr><th>Datenangebot</th><th>Größe</th><th>SHA-256</th></tr>"
               f"{erhalten}</table>"
               f"<h2>Schritte</h2><table><tr><th>Schritt</th><th></th><th>Dauer</th></tr>{schritte}</table>"

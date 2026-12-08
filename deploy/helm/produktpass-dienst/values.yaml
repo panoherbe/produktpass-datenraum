@@ -4,7 +4,10 @@ image:
   pullPolicy: IfNotPresent
 
 # Verbindung zur Bestandsdatenbank (MySQL/MariaDB) aus einem vorhandenen Secret, nie als Klartext im Chart.
+# quelle: db liest direkt aus der Datenbank; rest liest über den REST-Adapter der Plattform (adapter-php/) unter rest.
 bestand:
+  quelle: db
+  rest: http://adapter-php:8080
   secretName: produktpass-bestand
   secretKey: dsn
 
