@@ -314,6 +314,12 @@ def main(argv=None) -> int:
                 any(MEMBERSHIP in json.dumps(v) for v in vc_b) and any(MEMBERSHIP in json.dumps(v) for v in vc_h))
 
     # 2. Angebote des Herstellers: Produktpässe aus dem Produktpass-Dienst, Prüfbericht nur für Prüfstellen
+    # Alle Pässe mit ihren Prüfergebnissen, auch die gesperrten, als Ergebnisdatei
+    alle = http("GET", f"{a.dienst}/api/paesse?alle=true")
+    a.ausgabe.mkdir(parents=True, exist_ok=True)
+    (a.ausgabe / "paesse.json").write_text(json.dumps(alle, ensure_ascii=False, indent=2))
+    lauf.pruefe("Gesperrte Pässe werden nicht angeboten", all(p["freigegeben"] for p in http("GET", f"{a.dienst}/api/paesse")),
+                f"{sum(not p['freigegeben'] for p in alle)} von {len(alle)} gesperrt")
     paesse = http("GET", f"{a.dienst}/api/paesse")
     angebote = [{"id": f"produktpass-{x['id']}", "name": f"Digitaler Produktpass {x['bezeichnung']}",
                  "beschreibung": "Verwaltungsschale (AAS) mit DPP-Metadaten, Typenschild, CO2-Fußabdruck, "
