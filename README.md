@@ -32,6 +32,8 @@ Rundgang, 66 s, ohne Ton, aufgenommen am 08.12.2026: [MP4 herunterladen](medien/
 
 ## Was Sie brauchen → läuft hier schon
 
+**Kurz:** Jede Anforderung hat hier einen laufenden Teil und eine gemessene Zahl.
+
 Gemessen am 08.12.2026 (zweiter Messlauf des Tages), Ergebnisdateien in [`nachweis/2026-12-08-2/`](nachweis/2026-12-08-2/). Alle
 Hersteller- und Produktdaten sind **erfundene Beispieldaten**.
 
@@ -45,7 +47,9 @@ Hersteller- und Produktdaten sind **erfundene Beispieldaten**.
 | Gaia-X-konforme Beschreibung des Angebots | Selbstbeschreibung (Teilnehmer, Dienstangebot, Ressource), geprüft gegen die **offiziellen Gaia-X-Formen** (Ontologie 2.5.0) | 0 Meldungen |
 | Betrieb, Tests und Auslieferung | Docker Compose für den ganzen Datenraum, **Helm-Chart** für den Dienst, CI mit Tests (Python, PHP, Java), Geheimnis- und Schwachstellen-Scan und einem Probelauf auf Kubernetes | alle 12 Dienste in unter 20 s gestartet; 17 Python-, 3 Integrations-, 4 PHPUnit- und 4 JUnit-Tests grün |
 
-## Was Sie heute schon prüfen können
+## In zwei Minuten selbst prüfen
+
+**Kurz:** Ergebnisdateien lesen oder den ganzen Datenraum mit drei Befehlen selbst starten.
 
 - **Ergebnis lesen (eine Minute):** [`nachweis/2026-12-08-2/ablauf.json`](nachweis/2026-12-08-2/ablauf.json) zeigt jeden der
   58 Schritte mit Dauer und die 13 Prüfungen, darunter drei Gegenproben (gesperrter Pass, Mitglied ohne
@@ -58,6 +62,8 @@ Hersteller- und Produktdaten sind **erfundene Beispieldaten**.
   von Konnektor und Wallet einige Minuten, danach unter 20 s Start und etwa 35 s Ablauf.
 
 ## Wie der Ablauf aussieht
+
+**Kurz:** Nur geprüfte Pässe gehen in den Datenraum, und nur berechtigte Betriebe bekommen einen Vertrag.
 
 ```mermaid
 flowchart LR
@@ -86,6 +92,8 @@ flowchart LR
    Anfrage eines Mitglieds ohne Fachbetriebs-Rolle.
 
 ## Was der Prototyp noch nicht ist
+
+**Kurz:** Die Daten sind erfunden und einige Bausteine fehlen noch; das steht hier offen.
 
 - **Beispieldaten:** Hersteller, Anschrift, Nummern und CO₂-Werte sind erfunden. Ein Artikel enthält mit Absicht einen
   Fehler (Klasse Eca mit Zusatzklasse und falschem Bewertungssystem), damit man sieht, dass die Prüfung ihn sperrt.
