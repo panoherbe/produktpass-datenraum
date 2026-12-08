@@ -39,7 +39,7 @@ Hersteller- und Produktdaten sind **erfundene Beispieldaten**.
 | Datenraum mit souveränen Konnektoren | **Construct-X-Konnektor (Eclipse Dataspace Components) und Construct-X-Wallet, aus den öffentlichen Quellen gebaut**; did:web, Mitgliedsnachweis als Verifiable Credential, Vertrag über das Dataspace Protocol, Abruf über die Data Plane | 4 von 4 Pässen unverändert angekommen (SHA-256), ganzer Ablauf 35,4 s |
 | Nutzungsbedingungen, die wirklich gelten | Rollen im Mitgliedsnachweis, ausgewertet von der ABAC-Erweiterung des Construct-X-Konnektors: Katalog und Vertrag nur für berechtigte Rollen | Prüfbericht für den Elektrobetrieb unsichtbar; Vertrag nur für Fachbetriebe: ein Mitglied ohne diese Rolle und eine Anfrage auf das verborgene Angebot enden ohne Vertrag |
 | Gaia-X-konforme Beschreibung des Angebots | Selbstbeschreibung (Teilnehmer, Dienstangebot, Ressource), geprüft gegen die **offiziellen Gaia-X-Formen** (Ontologie 2.5.0) | 0 Meldungen |
-| Betrieb, Tests und Auslieferung | Docker Compose für den ganzen Datenraum, **Helm-Chart** für den Dienst, CI mit Tests (Python, PHP, Java), Geheimnis- und Schwachstellen-Scan und einem Probelauf auf Kubernetes | alle 12 Dienste in 19,4 s gestartet; 17 Python-, 3 Integrations-, 4 PHPUnit- und 4 JUnit-Tests grün |
+| Betrieb, Tests und Auslieferung | Docker Compose für den ganzen Datenraum, **Helm-Chart** für den Dienst, CI mit Tests (Python, PHP, Java), Geheimnis- und Schwachstellen-Scan und einem Probelauf auf Kubernetes | alle 12 Dienste in unter 20 s gestartet; 17 Python-, 3 Integrations-, 4 PHPUnit- und 4 JUnit-Tests grün |
 
 ## Was Sie heute schon prüfen können
 
@@ -51,7 +51,7 @@ Hersteller- und Produktdaten sind **erfundene Beispieldaten**.
 - **Gaia-X prüfen:** [`gaia-x-selbstbeschreibung.jsonld`](nachweis/2026-12-08-2/gaia-x-selbstbeschreibung.jsonld) und das
   Prüfergebnis [`gaia-x-pruefung.json`](nachweis/2026-12-08-2/gaia-x-pruefung.json).
 - **Selbst laufen lassen:** siehe [Technik](#technik-für-die-it). Drei Befehle, etwa 8 Minuten beim ersten Mal (der Bau
-  von Konnektor und Wallet dauert am längsten), danach 19 s Start und 35 s Ablauf.
+  von Konnektor und Wallet dauert am längsten), danach unter 20 s Start und etwa 35 s Ablauf.
 
 ## Wie der Ablauf aussieht
 
@@ -116,7 +116,7 @@ Voraussetzungen: Docker mit Compose, etwa 8 GB freier Arbeitsspeicher, Internet 
 
 ```bash
 bau/upstream-bauen.sh          # holt Construct-X-Quellen in festen Ständen, baut Konnektor (mit eigener Erweiterung) und Wallet
-datenraum/start.sh             # startet Testbed, Bestandsdatenbank, PHP-Adapter, Produktpass-Dienst (ca. 19 s)
+datenraum/start.sh             # startet Testbed, Bestandsdatenbank, PHP-Adapter, Produktpass-Dienst (unter 20 s)
 datenraum/start.sh ablauf      # ganzer Ablauf mit Gaia-X-Prüfung, Ergebnis in nachweis/<Datum>/ (ca. 35 s)
 datenraum/start.sh stopp       # alles beenden und Daten löschen
 ```
