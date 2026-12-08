@@ -4,6 +4,10 @@
 automatisch und teilt sie über einen Datenraum nur mit den Betrieben, die sie sehen dürfen. Das läuft heute, auf den
 offenen Komponenten von [Construct-X](https://github.com/project-construct-x).**
 
+**[▶ Rundgang ansehen (66 s)](medien/rundgang.mp4)** · gemessen am 08.12.2026 mit erfundenen Beispieldaten:
+**4 von 4** freigegebenen Pässen per Vertrag unverändert angekommen · **13 von 13** Prüfungen bestanden ·
+**0 Meldungen** bei der Gaia-X-Prüfung
+
 ![Rundgang in fünf Szenen: Übersicht des Herstellers mit vier geprüften und einem gesperrten Pass, ein Pass mit Brandverhalten, CO₂-Fußabdruck und Leistungserklärung, vier Prüfungen und vier Teilmodelle nach IDTA, der gesperrte Pass mit den SHACL-Meldungen, der Ablauf im Datenraum mit allen Prüfungen und den angekommenen Pässen](medien/rundgang.gif)
 
 Rundgang, 66 s, ohne Ton, aufgenommen am 08.12.2026: [MP4 herunterladen](medien/rundgang.mp4) (2,4 MB).
@@ -50,8 +54,8 @@ Hersteller- und Produktdaten sind **erfundene Beispieldaten**.
   [`paesse.json`](nachweis/2026-12-08-2/paesse.json), die Tests in [`tests.txt`](nachweis/2026-12-08-2/tests.txt).
 - **Gaia-X prüfen:** [`gaia-x-selbstbeschreibung.jsonld`](nachweis/2026-12-08-2/gaia-x-selbstbeschreibung.jsonld) und das
   Prüfergebnis [`gaia-x-pruefung.json`](nachweis/2026-12-08-2/gaia-x-pruefung.json).
-- **Selbst laufen lassen:** siehe [Technik](#technik-für-die-it). Drei Befehle, etwa 8 Minuten beim ersten Mal (der Bau
-  von Konnektor und Wallet dauert am längsten), danach unter 20 s Start und etwa 35 s Ablauf.
+- **Selbst laufen lassen:** siehe [Technik](#technik-für-die-it). Drei Befehle; beim ersten Mal dauert der Bau
+  von Konnektor und Wallet einige Minuten, danach unter 20 s Start und etwa 35 s Ablauf.
 
 ## Wie der Ablauf aussieht
 
@@ -90,7 +94,7 @@ flowchart LR
   durch einen Gaia-X-Compliance-Dienst braucht ein echtes Zertifikat und fehlt hier.
 - **Normen:** DIN EN 18216 bis 18222 lagen nicht vor (kostenpflichtig). Die DPP-Metadaten folgen der IDTA-Vorlage
   02099-1, die sich auf EN 18223 stützt. Das Teilmodell „Leistungserklärung“ ist ein eigener Entwurf, keine IDTA-Vorlage.
-- **Noch nicht eingebunden:** Policy Hub, Federated Catalogue und Wallet-Lösungen wie Walt.id aus dem Construct-X-Umfeld.
+- **Noch nicht eingebunden:** Policy Hub und Federated Catalogue von Construct-X sowie weitere Wallet-Lösungen.
   Die Bestandsplattform ist hier ihre Datenbank mit einem kleinen PHP-Adapter; Quellcode und Datenmodell der echten
   Plattform lagen nicht vor, ihr Adapter wird an deren Tabellen angepasst. Der Adapter läuft im eingebauten
   PHP-Webserver; in einer Plattform liefen dieselben Dateien unter Apache oder PHP-FPM. Ein Auftrag ergänzt genau diese
@@ -104,7 +108,7 @@ flowchart LR
 
 ## Kontakt
 
-[panoherbe.com](https://www.panoherbe.com)
+Panagiotis Herbe · [panoherbe.com](https://www.panoherbe.com)
 
 ---
 
@@ -112,7 +116,7 @@ flowchart LR
 
 ### Selbst laufen lassen
 
-Voraussetzungen: Docker mit Compose, etwa 8 GB freier Arbeitsspeicher, Internet für den ersten Bau.
+Voraussetzungen: Docker mit Compose, einige GB freier Arbeitsspeicher (zwölf Container), Internet für den ersten Bau.
 
 ```bash
 bau/upstream-bauen.sh          # holt Construct-X-Quellen in festen Ständen, baut Konnektor (mit eigener Erweiterung) und Wallet
