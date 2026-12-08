@@ -2,6 +2,8 @@
 # Holt die Construct-X-Quellen in festen Ständen und baut daraus die drei Images des lokalen Testbeds:
 # Konnektor (Control Plane, Data Plane) und Wallet. Die fertigen Images des Projekts liegen in einer
 # geschlossenen Registry; die Quellen sind offen (Apache-2.0). Alles läuft in Containern, nichts auf dem Host.
+# In die Control Plane kommt die eigene Erweiterung edc-erweiterung/ („nur freigegebene Datenangebote“): erst ihre
+# JUnit-Tests, dann im selben Jar wie der Konnektor (bau/erweiterung-einhaengen.sh).
 set -euo pipefail
 HIER="$(cd "$(dirname "$0")" && pwd)"
 # shellcheck source=upstream.env
@@ -10,11 +12,16 @@ ZIEL="${UPSTREAM_DIR:-$HIER/../upstream}"
 CACHE="${GRADLE_CACHE:-$HIER/../.gradle-cache}"
 mkdir -p "$ZIEL" "$CACHE"
 U=$(id -u); G=$(id -g)
+CP=edc-controlplane/edc-controlplane-construct-x/con-x-controlplane-postgresql-hashicorp-vault
+DP=edc-dataplane/edc-dataplane-construct-x/con-x-dataplane-postgresql-hashicorp-vault
+W=launcher/con-x-wallet
 git_in_container() { docker run --rm --user "$U:$G" -v "$ZIEL":/w -w /w alpine/git:2.47.2 "$@"; }
 
 holen() {  # holen <repo> <commit>
   if [ ! -d "$ZIEL/$1/.git" ]; then git_in_container clone -q "https://github.com/project-construct-x/$1.git"; fi
   git_in_container -C "$1" fetch -q origin
+  # die beiden Dateien, in die erweiterung-einhaengen.sh schreibt, vor dem Wechsel des Stands zurücksetzen
+  if [ "$1" = constructx-edc ]; then git_in_container -C "$1" checkout -q -- settings.gradle.kts "$CP/build.gradle.kts"; fi
   git_in_container -C "$1" -c advice.detachedHead=false checkout -q "$2"
   # Submodule (die Wallet holt so ihre Superuser-Erweiterung von Fraunhofer ISST)
   if [ -f "$ZIEL/$1/.gitmodules" ] && [ "$1" = wallet ]; then
@@ -27,6 +34,7 @@ holen constructx-edc "$CONSTRUCTX_EDC_COMMIT"
 holen wallet "$WALLET_COMMIT"
 holen script-collection "$SCRIPT_COLLECTION_COMMIT"
 holen constructx-ontologies "$ONTOLOGIES_COMMIT"
+"$HIER/erweiterung-einhaengen.sh" "$ZIEL/constructx-edc"
 
 # Gaia-X-Ontologie mit SHACL-Formen in fester Version, Prüfsumme geprüft
 mkdir -p "$ZIEL/gaia-x-ontology"
@@ -39,15 +47,23 @@ echo "$GAIAX_ONTOLOGIE_SHA256  $ZIEL/gaia-x-ontology/$GX_TGZ" | sha256sum -c --q
 tar xzf "$ZIEL/gaia-x-ontology/$GX_TGZ" -C "$ZIEL/gaia-x-ontology"
 echo "gaia-x-ontology $GAIAX_ONTOLOGIE_VERSION"
 
-gradle() {  # gradle <repo> <tasks...>
+gradle() {  # gradle <repo> <tasks und Optionen...>
   docker run --rm --user "$U:$G" -e HOME=/tmp -e GRADLE_USER_HOME=/cache -v "$CACHE":/cache \
-    -v "$ZIEL/$1":/src -w /src eclipse-temurin:25-jdk ./gradlew --no-daemon -q "${@:2}" -x test -x javadoc
+    -v "$ZIEL/$1":/src -w /src eclipse-temurin:25-jdk ./gradlew --no-daemon -q "${@:2}"
 }
-CP=edc-controlplane/edc-controlplane-construct-x/con-x-controlplane-postgresql-hashicorp-vault
-DP=edc-dataplane/edc-dataplane-construct-x/con-x-dataplane-postgresql-hashicorp-vault
-W=launcher/con-x-wallet
-gradle constructx-edc ":${CP//\//:}:shadowJar" ":${DP//\//:}:shadowJar"
-gradle wallet ":${W//\//:}:shadowJar" ":${W//\//:}:generateRuntimeClasspathDeps"
+in_jar() {  # in_jar <jar> <klasse>: steckt die Klasse im Jar?
+  docker run --rm -v "$(dirname "$1")":/j:ro eclipse-temurin:25-jdk jar tf "/j/$(basename "$1")" | grep -c "$2"
+}
+# Eigene Erweiterung: zuerst ihre JUnit-Tests (bricht bei einem Fehler ab), dann mit dem Konnektor in ein Jar
+gradle constructx-edc :edc-extensions:produktpass-pruefstatus:test --rerun
+grep -ho 'tests="[0-9]*" skipped="[0-9]*" failures="[0-9]*" errors="[0-9]*"' \
+  "$ZIEL/constructx-edc/edc-extensions/produktpass-pruefstatus/build/test-results/test/"*.xml | sed 's/^/JUnit Erweiterung: /'
+gradle constructx-edc ":${CP//\//:}:shadowJar" ":${DP//\//:}:shadowJar" -x test -x javadoc
+CPJAR="$ZIEL/constructx-edc/$CP/build/libs/$(basename "$CP").jar"
+[ "$(in_jar "$CPJAR" 'com/panoherbe/produktpass/edc/PruefstatusExtension.class')" = 1 ] ||
+  { echo "Erweiterung fehlt im Jar der Control Plane" >&2; exit 1; }
+echo "Erweiterung im Jar der Control Plane: ja"
+gradle wallet ":${W//\//:}:shadowJar" ":${W//\//:}:generateRuntimeClasspathDeps" -x test -x javadoc
 
 for p in "$CP" "$DP"; do
   n=$(basename "$p"); d="$ZIEL/constructx-edc/$p"
