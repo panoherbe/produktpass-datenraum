@@ -2,6 +2,8 @@ name: CI
 
 on:
   push:
+    branches: ["**"]
+    tags: ["v*"]
   pull_request:
   workflow_dispatch:
 
@@ -97,3 +99,88 @@ jobs:
         run: >
           docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.58.1 image --quiet
           --exit-code 1 --severity CRITICAL produktpass-datenraum/dienst:lokal
+
+  oberflaeche:
+    name: Barrierefreiheit der Oberfläche (axe, WCAG 2.2 AA)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Bestandsdatenbank und Produktpass-Dienst starten (Beispieldaten, letzter Messlauf für /ablauf)
+        run: |
+          docker network create pruefnetz
+          docker run -d --name bestand-db --network pruefnetz -e MARIADB_DATABASE=bestand -e MARIADB_USER=produktpass \
+            -e MARIADB_PASSWORD=nur-lokal-im-testnetz -e MARIADB_RANDOM_ROOT_PASSWORD=1 \
+            -v "$PWD/daten/bestand.sql":/docker-entrypoint-initdb.d/01-bestand.sql:ro mariadb:11.4
+          docker build -q -t produktpass-datenraum/dienst:lokal -f dienst/Dockerfile .
+          letzter=$(ls -d nachweis/20*/ | sort | tail -1)
+          docker run -d --name dienst --network pruefnetz -p 127.0.0.1:8099:8000 -e QUELLE=db \
+            -e BESTAND_DSN=mysql://produktpass:nur-lokal-im-testnetz@bestand-db:3306/bestand \
+            -v "$PWD/$letzter":/nachweis/$(basename "$letzter"):ro produktpass-datenraum/dienst:lokal
+          for _ in $(seq 1 60); do curl -sf 127.0.0.1:8099/gesund >/dev/null && break; sleep 2; done
+          curl -sf 127.0.0.1:8099/gesund
+      - name: axe-core in Chromium auf allen Seiten (Übersicht, Ablauf, jeder Pass)
+        run: bash tests/barrierefreiheit/pruefen.sh http://127.0.0.1:8099 barrierefreiheit.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with: {name: barrierefreiheit, path: barrierefreiheit.json, retention-days: 30}
+
+  lieferkette:
+    name: Image, SBOM und Herkunftsnachweis
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      id-token: write       # keyless signieren: OIDC-Token von GitHub, Zertifikat von Sigstore
+      attestations: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Image des Produktpass-Dienstes bauen und als Archiv ablegen
+        run: |
+          docker build -q -t produktpass-datenraum/dienst:lokal -f dienst/Dockerfile .
+          mkdir -p lieferung
+          docker save produktpass-datenraum/dienst:lokal | gzip -n > lieferung/produktpass-dienst-image.tar.gz
+          (cd lieferung && sha256sum produktpass-dienst-image.tar.gz | tee produktpass-dienst-image.tar.gz.sha256)
+      - name: SBOM des Images (CycloneDX, syft)
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
+        with:
+          image: produktpass-datenraum/dienst:lokal
+          format: cyclonedx-json
+          output-file: lieferung/produktpass-dienst-sbom.cdx.json
+          upload-artifact: false
+          upload-release-assets: false
+      - name: Schwachstellen laut SBOM (Trivy, CRITICAL)
+        run: >
+          docker run --rm -v "$PWD/lieferung":/l:ro aquasec/trivy:0.58.1 sbom --quiet --exit-code 1
+          --severity CRITICAL /l/produktpass-dienst-sbom.cdx.json
+      - name: Herkunftsnachweis (SLSA Build Provenance) für das Image-Archiv
+        if: github.event_name == 'push'
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: lieferung/produktpass-dienst-image.tar.gz
+      - name: SBOM als signierte Bescheinigung an das Image-Archiv binden
+        if: github.event_name == 'push'
+        uses: actions/attest-sbom@c604332985a26aa8cf1bdc465b92731239ec6b9e # v4.1.0
+        with:
+          subject-path: lieferung/produktpass-dienst-image.tar.gz
+          sbom-path: lieferung/produktpass-dienst-sbom.cdx.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: {name: lieferung, path: lieferung/, retention-days: 30}
+
+  release:
+    name: Release (nur für Tags v*)
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [pruefen, php, edc-erweiterung, sicherheit, kubernetes, oberflaeche, lieferkette]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: {name: lieferung, path: lieferung}
+      - name: Release mit Image-Archiv, SBOM und dem Abschnitt aus CHANGELOG.md
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v="${GITHUB_REF_NAME#v}"
+          awk -v v="$v" '$0 ~ "^## \\[" v "\\]" {an=1; next} an && /^## \[/ {exit} an' CHANGELOG.md > notizen.md
+          test -s notizen.md
+          gh release create "$GITHUB_REF_NAME" lieferung/* --title "$GITHUB_REF_NAME" --notes-file notizen.md --verify-tag
