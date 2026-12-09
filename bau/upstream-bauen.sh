@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Holt die Construct-X-Quellen in festen Ständen und baut daraus die drei Images des lokalen Testbeds:
-# Konnektor (Control Plane, Data Plane) und Wallet. Die fertigen Images des Projekts liegen in einer
-# geschlossenen Registry; die Quellen sind offen (Apache-2.0). Alles läuft in Containern, nichts auf dem Host.
+# Konnektor (Control Plane, Data Plane) und Wallet; danach mit bau/zusatz-bauen.sh Katalog, Policy Hub und TCK.
+# Die fertigen Images des Projekts liegen in einer geschlossenen Registry; die Quellen sind offen (Apache-2.0).
+# Alles läuft in Containern, nichts auf dem Host.
 # In die Control Plane kommt die eigene Erweiterung edc-erweiterung/ („nur freigegebene Datenangebote“): erst ihre
 # JUnit-Tests, dann im selben Jar wie der Konnektor (bau/erweiterung-einhaengen.sh).
 set -euo pipefail
@@ -75,4 +76,7 @@ WD="$ZIEL/wallet/$W"; mkdir -p "$WD/build/docker"; cp "$ZIEL/wallet/LICENSE" "$W
 J=$(find "$WD/build/libs" -maxdepth 1 -name '*.jar' -printf '%f\n' | head -1)
 docker build -q --build-arg "JAR_FILE=$J" --build-arg VERSION_TAG="$WALLET_COMMIT" --build-arg IMAGE_CREATED="$(date -Is)" \
   -t "produktpass-datenraum/con-x-wallet:$WALLET_COMMIT" "$WD"
+
+# Katalog (registry), Policy Hub und Dataspace Protocol TCK
+"$HIER/zusatz-bauen.sh"
 docker images --format '{{.Repository}}:{{.Tag}} {{.Size}}' | grep '^produktpass-datenraum/'

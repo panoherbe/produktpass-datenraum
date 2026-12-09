@@ -5,10 +5,15 @@ Rollen (alle im lokalen Testbed von Construct-X, gebaut aus den öffentlichen Qu
   * Hersteller (Provider: Wallet + Konnektor): bietet Produktpässe als Datenangebot an.
   * Elektrobetrieb (Consumer: Wallet + Konnektor): findet die Angebote, schließt einen Vertrag, ruft den Pass ab.
 
+  * Policy Hub (Construct-X): hält die Richtlinien des Herstellers; der Konnektor bekommt sie von dort als ODRL.
+  * Katalog (Construct-X registry): der Hersteller meldet dort seine Gaia-X-Selbstbeschreibung an, angemeldet über
+    DCP mit seinem Mitgliedsnachweis (Ergebnis in <ausgabe>/katalog.json, auch wenn der Katalog ablehnt).
+
 Was gemessen wird, landet in <ausgabe>/ablauf.json: jeder Schritt mit Dauer und Ergebnis, dazu die Prüfungen
-(liefert der PHP-Adapter dieselben Stammdaten wie die Datenbank? sieht der Betrieb nur, was er sehen darf? kommt der
-Pass unverändert an?) und die Negativproben (der Konnektor des Herstellers nimmt keinen gesperrten Pass an; ohne
-passende Rolle gibt es keinen Vertrag). Die Schritte folgen der Bruno-Sammlung des Testbeds
+(liefert der PHP-Adapter dieselben Stammdaten wie die Datenbank? stammen die Richtlinien des Konnektors aus dem
+Policy Hub? sieht der Betrieb nur, was er sehen darf? kommt der Pass unverändert an?) und die Negativproben (der
+Konnektor des Herstellers nimmt keinen gesperrten Pass an; ohne passende Rolle gibt es keinen Vertrag; der Katalog
+nimmt ohne Mitgliedsnachweis nichts an). Die Schritte folgen der Bruno-Sammlung des Testbeds
 (script-collection/bruno/local-testbed); die Endpunkte sind dieselben.
 
 Standardbibliothek, dazu wandler.quelle (mit pymysql) für den Vergleich der Stammdaten; läuft im Image des Dienstes.
@@ -26,10 +31,11 @@ import re
 import sys
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 import uuid
 
-from wandler import quelle
+from wandler import gaiax, quelle
 
 ISSUER = "did:web:local-issuer-wallet:con-x-issuer"
 BETRIEB = "did:web:consumer-wallet:user:consumer"      # Elektrobetrieb (Consumer)
@@ -38,6 +44,7 @@ SUPERUSER = "YWRtaW4.adminKey"                          # Superuser-Schlüssel d
 VAULT, VAULT_TOKEN = "http://shared-vault:8200", "vaultsecret0123456789"
 MEMBERSHIP = "https://w3id.org/constructx/credentials/v0.1/MembershipCredential"
 ROLLE = MEMBERSHIP + ".credentialSubject.rolle"         # Merkmal im Nachweis, das die Richtlinien prüfen
+NACHWEIS_FORMAT = os.environ.get("NACHWEIS_FORMAT", "VC2_0_JOSE")  # Mitgliedsnachweis als VC 2.0 (JOSE)
 MGMT = {"betrieb": ("http://consumer-controlplane:9010/management", "cons-management-api-key"),
         "hersteller": ("http://provider-controlplane:9010/management", "prov-management-api-key")}
 DSP = "http://provider-controlplane:9020/dsp/2025-1"
@@ -171,7 +178,7 @@ def aussteller_vorbereiten(lauf: Lauf) -> str:
         "attestations": ["rollen-1"], "credentialType": MEMBERSHIP, "id": "mitglied-1", "jsonSchema": "{}",
         "jsonSchemaUrl": "https://example.com/schema/dev-credential.json",
         "mappings": [{"input": "content", "output": "credentialSubject", "required": True}],
-        "rules": [], "format": "VC1_0_JWT", "validity": 15552000}, kopf)
+        "rules": [], "format": NACHWEIS_FORMAT, "validity": 15552000}, kopf)
     return schluessel
 
 
@@ -189,7 +196,7 @@ def mitglied_vorbereiten(lauf: Lauf, wallet: str, did: str, geheimnis: str, roll
                            f"http://{wallet}/{did.split(':', 3)[3].replace(':', '/')}/did.json")
     lauf.schritt(f"{rolle}: Mitgliedsnachweis beim Aussteller anfordern", http, "POST",
                  f"http://{wallet}:15151/api/identity/v1beta/participants/{ctx}/credentials/request",
-                 {"issuerDid": ISSUER, "credentials": [{"format": "VC1_0_JWT", "type": MEMBERSHIP, "id": "mitglied-1"}]},
+                 {"issuerDid": ISSUER, "credentials": [{"format": NACHWEIS_FORMAT, "type": MEMBERSHIP, "id": "mitglied-1"}]},
                  {"x-api-key": schluessel})
     return did_doc
 
@@ -207,17 +214,103 @@ def rolle_ist(werte: list[str]) -> dict:
         "prohibition": [], "obligation": []}
 
 
+# Richtlinien des Herstellers: angelegt und gepflegt im Policy Hub (Construct-X), von dort als ODRL in den Konnektor.
+# Name: (Kategorie im Policy Hub, Rollen aus dem Mitgliedsnachweis, Klartext)
+RICHTLINIEN = {
+    "mitglieder-zugang": ("ACCESS", ["Elektrofachbetrieb", "Planer", "Hersteller", "Prüfstelle"],
+                          "Sichtbar im Katalog für alle Mitglieder des Datenraums mit einer der Rollen "
+                          "Elektrofachbetrieb, Planer, Hersteller oder Prüfstelle."),
+    "fachbetriebe-vertrag": ("CONTRACT", ["Elektrofachbetrieb", "Planer"],
+                             "Einen Vertrag erhalten nur Mitglieder mit der Rolle Elektrofachbetrieb oder Planer."),
+    "pruefstellen-zugang": ("ACCESS", ["Prüfstelle"], "Sichtbar nur für Mitglieder mit der Rolle Prüfstelle."),
+    "pruefstellen-vertrag": ("CONTRACT", ["Prüfstelle"], "Einen Vertrag erhalten nur Mitglieder mit der Rolle Prüfstelle."),
+}
+POLICY_HUB = "http://policy-hub:8080/api/v1/policies"
+HUB_KOPF = {"Authorization": "Basic " + base64.b64encode(b"hersteller:nur-lokal-im-testnetz").decode()}
+
+
+def bedingungen(knoten) -> set[tuple[str, str, str]]:
+    """Alle atomaren Bedingungen (linker Operand, Operator, rechter Operand) einer Richtlinie, gleich ob im Format des
+    Policy Hub (odrl:…, @id) oder so, wie der Konnektor sie zurückgibt (kompaktes JSON-LD)."""
+    def wert(x):
+        x = x[0] if isinstance(x, list) and len(x) == 1 else x
+        x = x.get("@id", x.get("@value", x)) if isinstance(x, dict) else x
+        return str(x)
+    gefunden = set()
+    if isinstance(knoten, dict):
+        links = next((v for k, v in knoten.items() if k.split(":")[-1].split("/")[-1] == "leftOperand"), None)
+        if links is not None:
+            op = next(v for k, v in knoten.items() if k.split(":")[-1].split("/")[-1] == "operator")
+            rechts = next(v for k, v in knoten.items() if k.split(":")[-1].split("/")[-1] == "rightOperand")
+            gefunden.add((wert(links), re.split(r"[:/#]", wert(op))[-1], wert(rechts)))
+        for v in knoten.values():
+            gefunden |= bedingungen(v)
+    elif isinstance(knoten, list):
+        for v in knoten:
+            gefunden |= bedingungen(v)
+    return gefunden
+
+
+def aktion(knoten) -> str | None:
+    """Die Aktion der (ersten) Erlaubnis, auf ihr letztes Glied gekürzt (use, access)."""
+    text = json.dumps(knoten)
+    treffer = re.search(r'"(?:odrl:)?action"\s*:\s*(?:\[\s*)?(?:\{\s*"@id"\s*:\s*)?"([^"]+)"', text)
+    return re.split(r"[:/#]", treffer.group(1))[-1] if treffer else None
+
+
+def aktion_iri(knoten) -> str | None:
+    """Die Aktion der (ersten) Erlaubnis, wie sie im Dokument steht."""
+    treffer = re.search(r'"(?:odrl:)?action"\s*:\s*(?:\[\s*)?(?:\{\s*"@id"\s*:\s*)?"([^"]+)"', json.dumps(knoten))
+    return treffer.group(1) if treffer else None
+
+
+def richtlinien_aus_policy_hub(lauf: Lauf) -> dict:
+    """Legt die Richtlinien im Policy Hub an, holt sie dort als ODRL ab, setzt sie unverändert im Konnektor des
+    Herstellers und vergleicht danach, was der Konnektor gespeichert hat, mit dem, was der Policy Hub liefert."""
+    url, key = MGMT["hersteller"]
+    kopf = {"x-api-key": key}
+    ergebnis = {}
+    for name, (kategorie, rollen, text) in RICHTLINIEN.items():
+        angelegt = lauf.schritt(f"Policy Hub: Richtlinie '{name}' anlegen ({kategorie})", http, "POST", POLICY_HUB, {
+            "policyId": f"con-x-ph-{name}", "category": kategorie, "logicalOperator": "AND", "legalText": text,
+            "constraints": [{"type": "CREDENTIAL_ATTRIBUTE", "rules": [{
+                "credentialType": MEMBERSHIP, "attributePath": "rolle", "operator": "isAnyOf", "values": rollen}]}]},
+            HUB_KOPF)
+        odrl = lauf.schritt(f"Policy Hub: '{name}' als ODRL abrufen", http, "GET",
+                            f"{POLICY_HUB}/{angelegt['id']}/odrl", kopf=HUB_KOPF)
+        # Erst genau so, wie der Policy Hub sie liefert. Zugangsrichtlinien tragen dort die Catena-X-Aktion
+        # „access“, die der Construct-X-Konnektor (79dc21c) keinem Bereich zuordnet (HTTP 400); dann wird nur die
+        # Aktion auf odrl:use gesetzt, die Bedingungen bleiben unverändert. Beides steht in ablauf.json.
+        code, antwort = lauf.schritt(f"Hersteller: Richtlinie '{odrl['@id']}' unverändert in den Konnektor", senden,
+                                     "POST", f"{url}/v3/policydefinitions", odrl, kopf)
+        anpassung = None
+        if code == 400 and b"is not bound to any scopes" in antwort:
+            anpassung = {"http": code, "meldung": antwort.decode(errors="replace")[:300], "aktion": "odrl:use"}
+            angepasst = json.loads(json.dumps(odrl).replace(f'"{aktion_iri(odrl)}"', '"odrl:use"'))
+            lauf.schritt(f"Hersteller: Richtlinie '{odrl['@id']}' mit Aktion odrl:use in den Konnektor", http, "POST",
+                         f"{url}/v3/policydefinitions", angepasst, kopf)
+        elif code not in (200, 201, 204):
+            raise Fehler(f"Richtlinie {odrl['@id']}: HTTP {code}: {antwort[:300]!r}")
+        gespeichert = http("GET", f"{url}/v3/policydefinitions/{odrl['@id']}", kopf=kopf)
+        ergebnis[name] = {"policy_hub_id": angelegt["id"], "policyId": odrl["@id"], "kategorie": kategorie,
+                          "anpassung_aktion": anpassung,
+                          "aktion_hub": aktion(odrl), "aktion_konnektor": aktion(gespeichert),
+                          "bedingungen_hub": sorted(bedingungen(odrl)),
+                          "bedingungen_konnektor": sorted(bedingungen(gespeichert))}
+    gleich = all(r["bedingungen_hub"] and r["bedingungen_hub"] == r["bedingungen_konnektor"]
+                 and (r["aktion_hub"] == r["aktion_konnektor"] or (r["anpassung_aktion"] and r["aktion_konnektor"] == "use"))
+                 for r in ergebnis.values())
+    angepasst = sum(1 for r in ergebnis.values() if r["anpassung_aktion"])
+    lauf.pruefe("Richtlinien des Konnektors stammen aus dem Policy Hub (Bedingungen unverändert)", gleich,
+                f"{sum(1 for r in ergebnis.values() if r['bedingungen_hub'] == r['bedingungen_konnektor'])} von "
+                f"{len(ergebnis)} mit denselben Bedingungen; {len(ergebnis) - angepasst} unverändert angenommen, "
+                f"{angepasst} mit Aktion odrl:use statt access")
+    return ergebnis
+
+
 def angebot_anlegen(lauf: Lauf, angebote: list[dict]) -> None:
     url, key = MGMT["hersteller"]
     kopf = {"x-api-key": key}
-    richtlinien = {
-        "mitglieder": rolle_ist(["Elektrofachbetrieb", "Planer", "Hersteller", "Prüfstelle"]),
-        "fachbetriebe": rolle_ist(["Elektrofachbetrieb", "Planer"]),
-        "pruefstellen": rolle_ist(["Prüfstelle"]),
-    }
-    for name, regel in richtlinien.items():
-        lauf.schritt(f"Hersteller: Richtlinie '{name}' anlegen", http, "POST", f"{url}/v3/policydefinitions",
-                     {"@context": EDC, "@id": name, "policy": regel}, kopf)
     for a in angebote:
         lauf.schritt(f"Hersteller: Datenangebot '{a['id']}' anlegen", http, "POST", f"{url}/v3/assets", {
             "@context": EDC, "@id": a["id"],
@@ -321,6 +414,76 @@ def stammdaten_vergleichen(lauf: Lauf, dsn: str, rest: str, dienst: str) -> dict
     return {**v, "dienst": {k: herkunft.get(k) for k in ("quelle", "adresse")}}
 
 
+# ---- Katalog (Construct-X registry) ------------------------------------------------------------------------------
+
+KATALOG, KATALOG_DID = "http://katalog:8081", "did:web:katalog-did"
+SCOPE_MITGLIED = f"org.eclipse.dspace.dcp.vc.type:{MEMBERSHIP}:read"
+STS = {"betrieb": ("http://consumer-wallet:9292/api/sts/token", BETRIEB, "consumersecret"),
+       "hersteller": ("http://provider-wallet:9292/api/sts/token", HERSTELLER, "providersecret")}
+SUCHE = """PREFIX gx: <https://w3id.org/gaia-x/development#>
+PREFIX schema: <https://schema.org/>
+SELECT DISTINCT ?angebot ?name WHERE {
+  { ?angebot a gx:ServiceOffering ; schema:name ?name }
+  UNION { << ?angebot a gx:ServiceOffering >> ?p ?o . << ?angebot schema:name ?name >> ?q ?r }
+  FILTER(CONTAINS(LCASE(STR(?name)), "produktpass"))
+}"""
+
+
+def sts_token(seite: str, audience: str, scope: str = SCOPE_MITGLIED) -> str:
+    """DCP-Token (Self-Issued ID Token) aus dem Secure Token Service der eigenen Wallet, wie es auch der Konnektor
+    holt: Client-Credentials mit dem STS-Geheimnis aus dem Vault, Zugriff auf den Mitgliedsnachweis (scope)."""
+    url, did, alias = STS[seite]
+    geheimnis = http("GET", f"{VAULT}/v1/secret/data/{alias}", kopf={"X-Vault-Token": VAULT_TOKEN})["data"]["data"]["content"]
+    form = urllib.parse.urlencode({"grant_type": "client_credentials", "client_id": did, "client_secret": geheimnis,
+                                   "audience": audience, "bearer_access_scope": scope}).encode()
+    req = urllib.request.Request(url, data=form, method="POST", headers={"Content-Type": "application/x-www-form-urlencoded"})
+    with urllib.request.urlopen(req, timeout=30) as antwort:
+        return json.loads(antwort.read())["access_token"]
+
+
+def senden_roh(methode: str, url: str, daten: bytes, typ: str, kopf: dict) -> tuple[int, str]:
+    req = urllib.request.Request(url, data=daten, method=methode, headers={"Content-Type": typ, "Accept": "application/json", **kopf})
+    try:
+        with urllib.request.urlopen(req, timeout=60) as antwort:
+            return antwort.status, antwort.read().decode(errors="replace")
+    except urllib.error.HTTPError as e:
+        return e.code, e.read().decode(errors="replace")
+
+
+def katalog_probe(lauf: Lauf, ausgabe: pathlib.Path) -> dict:
+    """Die Gaia-X-Selbstbeschreibung im Katalog registrieren und wiederfinden, angemeldet über DCP mit dem
+    Mitgliedsnachweis aus der eigenen Wallet. Ergebnis in katalog.json, auch wenn der Katalog ablehnt."""
+    selbst = json.dumps(gaiax.selbstbeschreibung()).encode()
+    ohne = lauf.schritt("Katalog: Selbstbeschreibung ohne Mitgliedsnachweis registrieren (Gegenprobe)", senden_roh,
+                        "POST", f"{KATALOG}/assets", selbst, "application/ld+json", {})
+    token = lauf.schritt("Hersteller: DCP-Token für den Katalog aus der eigenen Wallet (STS)", sts_token,
+                         "hersteller", KATALOG_DID)
+    mit = lauf.schritt("Hersteller: Selbstbeschreibung im Katalog registrieren (DCP)", senden_roh, "POST",
+                       f"{KATALOG}/assets", selbst, "application/ld+json", {"Authorization": f"Bearer {token}"})
+    suche = (None, "")
+    if mit[0] in (200, 201):
+        suche = lauf.schritt("Betrieb: im Katalog nach 'Produktpass' suchen (SPARQL, DCP)", senden_roh, "POST",
+                             f"{KATALOG}/query", SUCHE.encode(), "application/sparql-query",
+                             {"Authorization": f"Bearer {sts_token('betrieb', KATALOG_DID)}"})
+    gefunden = suche[0] == 200 and "produktpass-dienst" in suche[1]
+    lauf.pruefe("Katalog (Construct-X registry) nimmt ohne Mitgliedsnachweis nichts an", ohne[0] == 401,
+                f"HTTP {ohne[0]}")
+    ergebnis = {
+        "katalog": "Construct-X registry 922a952 (Federated Catalogue von Eclipse XFSC), Anpassungen: bau/katalog-testbed.patch",
+        "ohne_mitgliedsnachweis": {"http": ohne[0]},
+        "registrieren_mit_dcp": {"http": mit[0], "antwort": mit[1][:300]},
+        "registriert": mit[0] in (200, 201),
+        "suche": {"http": suche[0], "antwort": suche[1][:600]} if suche[0] else None,
+        "gefunden": gefunden,
+        "befund": None if gefunden else (
+            "Der Katalog nimmt das DCP-Token aus der Construct-X-Wallet an und holt den Mitgliedsnachweis aus ihr; "
+            "danach lehnt er den Nachweis ab (Grund im Katalog-Log: katalog-log.txt). Registrieren und Suchen sind "
+            "darum hier nicht gezeigt."),
+    }
+    (ausgabe / "katalog.json").write_text(json.dumps(ergebnis, ensure_ascii=False, indent=2))
+    return ergebnis
+
+
 # ---- Negativproben ---------------------------------------------------------------------------------------------
 
 def gesperrt_anbieten(lauf: Lauf, gesperrt: dict, dienst: str) -> dict:
@@ -400,6 +563,9 @@ def main(argv=None) -> int:
     # 2. Bestandsplattform: der Dienst liest über den PHP-Adapter; der Adapter liefert dasselbe wie die Datenbank
     vergleich = stammdaten_vergleichen(lauf, a.bestand_dsn, a.rest, a.dienst)
 
+    # 2b. Katalog: Selbstbeschreibung des Angebots registrieren und wiederfinden (Construct-X registry, DCP)
+    katalog_ergebnis = katalog_probe(lauf, a.ausgabe)
+
     # 3. Angebote des Herstellers: Produktpässe aus dem Produktpass-Dienst, Prüfbericht nur für Prüfstellen
     # Alle Pässe mit ihren Prüfergebnissen, auch die gesperrten, als Ergebnisdatei
     alle = http("GET", f"{a.dienst}/api/paesse?alle=true")
@@ -411,11 +577,13 @@ def main(argv=None) -> int:
     angebote = [{"id": f"produktpass-{x['id']}", "name": f"Digitaler Produktpass {x['bezeichnung']}",
                  "beschreibung": "Verwaltungsschale (AAS) mit DPP-Metadaten, Typenschild, CO2-Fußabdruck, "
                                  "Leistungserklärung", "url": f"{a.dienst}/aas/{x['id']}",
-                 "zugang": "mitglieder", "vertrag": "fachbetriebe",
+                 "zugang": "con-x-ph-mitglieder-zugang", "vertrag": "con-x-ph-fachbetriebe-vertrag",
                  "pruefstatus": "freigegeben" if x["freigegeben"] else "gesperrt"} for x in paesse]
     angebote.append({"id": "pruefbericht-brandverhalten", "name": "Prüfbericht Brandverhalten (nur Prüfstellen)",
-                     "url": f"{a.dienst}/api/pruefbericht", "zugang": "pruefstellen", "vertrag": "pruefstellen",
+                     "url": f"{a.dienst}/api/pruefbericht", "zugang": "con-x-ph-pruefstellen-zugang",
+                     "vertrag": "con-x-ph-pruefstellen-vertrag",
                      "pruefstatus": "freigegeben"})
+    richtlinien = richtlinien_aus_policy_hub(lauf)
     angebot_anlegen(lauf, angebote)
     # Negativprobe: Der Konnektor selbst nimmt keinen gesperrten Pass an (Java-Erweiterung), auch wenn jemand am
     # Produktpass-Dienst vorbei anbietet.
@@ -425,7 +593,7 @@ def main(argv=None) -> int:
     # 4. Elektrobetrieb: Katalog, Vertrag, Abruf, Gegenprüfung
     sichtbar = {d.get("@id") or d.get("id") for d in lauf.schritt("Betrieb: Katalog des Herstellers abrufen (DSP)",
                                                                   warten, katalog, 30, 1, "Katalog")}
-    erwartet = {x["id"] for x in angebote if x["zugang"] == "mitglieder"}
+    erwartet = {x["id"] for x in angebote if x["zugang"] == "con-x-ph-mitglieder-zugang"}
     lauf.pruefe("Katalog zeigt alle Produktpässe", erwartet <= sichtbar, sorted(sichtbar))
     lauf.pruefe("Katalog verbirgt den Prüfbericht (nur für Prüfstellen)", "pruefbericht-brandverhalten" not in sichtbar)
 
@@ -469,8 +637,11 @@ def main(argv=None) -> int:
                          "catalog", "Prüfstelle")
 
     bericht = lauf.schreiben({"abgerufen": ergebnisse, "angebote": [x["id"] for x in angebote],
-                              "quellenvergleich": vergleich, "negativproben": proben,
-                              "construct_x": {"connector": "constructx-edc", "wallet": "con-x-wallet-sql-vault"}})
+                              "quellenvergleich": vergleich, "negativproben": proben, "richtlinien": richtlinien,
+                              "katalog": {k: katalog_ergebnis[k] for k in ("registriert", "gefunden")},
+                              "construct_x": {"connector": "constructx-edc", "wallet": "con-x-wallet-sql-vault",
+                                              "policy_hub": "policy-hub", "katalog": "registry",
+                                              "nachweisformat": NACHWEIS_FORMAT}})
     print(f"Fertig in {bericht['gesamt_sekunden']} s, Prüfungen bestanden: {bericht['alle_pruefungen_bestanden']}")
     return 0 if bericht["alle_pruefungen_bestanden"] else 1
 

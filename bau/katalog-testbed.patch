@@ -1,0 +1,208 @@
+Anpassungen am Katalog (Construct-X registry, Stand 922a952) für das lokale Testbed, eingespielt von
+bau/zusatz-bauen.sh. Jede Änderung wirkt nur mit ihrem Schalter (-Dfc.compat.*, gesetzt in datenraum/compose.yaml);
+ohne Schalter verhält sich der Katalog wie im Original. Gefunden beim Zusammenschalten von Katalog und Construct-X-
+Wallet (wallet 05e064d, EDC Identity Hub 0.18) über DCP am 09.12.2026:
+
+ 1. fc.compat.did-web-http: did:web über HTTP auflösen (die Wallets des Testbeds veröffentlichen ihre DID-Dokumente
+    über HTTP, wie Konnektoren und Wallets dort mit edc.iam.did.web.use.https=false); der Katalog kennt nur HTTPS.
+ 2. fc.compat.edc-identityhub, Token des Katalogs an die Wallet: aud = DID des Inhabers (die Wallet verlangt das; der Katalog setzt die
+    Adresse des Credential Service).
+ 3. ebenso, Abfrage: Scope mit „:read“ (die Wallet verlangt alias:discriminator:operation; der Katalog sendet
+    alias:discriminator nach DCP 1.0.1).
+ 4. ebenso, Schlüssel: DID-Dokumente der Wallet führen Schlüssel nur unter verificationMethod, nicht unter
+    capabilityInvocation oder assertionMethod.
+ 5. fc.compat.membership-type: Typ des Mitgliedsnachweises einstellbar (im Testbed eine IRI statt
+    „MembershipCredential“).
+ 6. VC 2.0: die Wallet liefert die Präsentation als JWT mit einer EnvelopedVerifiablePresentation darin; weiter mit
+    dem inneren, vom Inhaber signierten JWT.
+ 7. VC 2.0: Inhaber und Aussteller stehen in „holder“ und „issuer“ statt „iss“.
+ 8. VC 2.0: credentialSubject als Liste mit einem Eintrag; EnvelopedVerifiableCredential als data-URL.
+ 9. Grund einer abgelehnten Anmeldung im Log (Typ und Anfang der Meldung, ohne Token).
+Danach lehnt der Katalog den Nachweis noch ab: er erkennt ein VC-2.0-JWT nur am Kopf typ „vp+jwt“/„vc+jwt“, den die
+Wallet nicht setzt. Ein Mitgliedsnachweis als VC 1.1 (JWT, wie ihn der Construct-X-Aussteller der Integrations-
+umgebung ausstellt) scheitert früher: der Katalog liest nur VC 2.0. Ergebnis je Lauf in nachweis/<Datum>/katalog.json.
+
+diff --git a/fc-service-core/src/main/java/eu/xfsc/fc/core/service/dcp/DcpMachineAuthenticationService.java b/fc-service-core/src/main/java/eu/xfsc/fc/core/service/dcp/DcpMachineAuthenticationService.java
+index 80bec80..fd9280f 100644
+--- a/fc-service-core/src/main/java/eu/xfsc/fc/core/service/dcp/DcpMachineAuthenticationService.java
++++ b/fc-service-core/src/main/java/eu/xfsc/fc/core/service/dcp/DcpMachineAuthenticationService.java
+@@ -60,8 +60,11 @@ public class DcpMachineAuthenticationService {
+         throw new IllegalArgumentException("Exactly one membership presentation required");
+       }
+       JsonNode presentation = presentations.getFirst();
++      // compat: a VC 2.0 presentation of an EDC Identity Hub names its holder in 'holder' instead of 'iss'
+       if (!presentation.isTextual()
+-          || !pulled.holderDid().equals(SignedJWT.parse(presentation.asText()).getJWTClaimsSet().getIssuer())) {
++          || !(pulled.holderDid().equals(SignedJWT.parse(presentation.asText()).getJWTClaimsSet().getIssuer())
++              || Boolean.getBoolean("fc.compat.edc-identityhub") && pulled.holderDid().equals(
++                  SignedJWT.parse(presentation.asText()).getJWTClaimsSet().getClaim("holder")))) {
+         throw new IllegalArgumentException("Signed holder presentation required");
+       }
+       JsonNode root = PresentationParser.presentationRoot(presentation);
+@@ -75,16 +78,29 @@ public class DcpMachineAuthenticationService {
+       JsonNode credential = credentials.get(0);
+       String membershipJwt = credential.isTextual() ? credential.asText()
+           : PresentationParser.extractEnvelopedJwtFromCredential(credential);
++      // compat: an EnvelopedVerifiableCredential carries the JWT as data URL (data:application/vc+jwt,<jwt>)
++      if (membershipJwt != null && membershipJwt.startsWith("data:application/vc+jwt,")) {
++        membershipJwt = membershipJwt.substring("data:application/vc+jwt,".length());
++      }
++      // compat: a VC 2.0 credential (VC-JOSE) names its issuer in 'issuer'; 'iss' is optional there
+       if (membershipJwt == null
+-          || !issuer.equals(SignedJWT.parse(membershipJwt).getJWTClaimsSet().getIssuer())) {
++          || !(issuer.equals(SignedJWT.parse(membershipJwt).getJWTClaimsSet().getIssuer())
++              || Boolean.getBoolean("fc.compat.edc-identityhub")
++                  && issuer.equals(SignedJWT.parse(membershipJwt).getJWTClaimsSet().getClaim("issuer")))) {
+         throw new IllegalArgumentException("Signed membership issuer must match trust policy");
+       }
+-      if (!"MembershipCredential".equals(PresentationParser.extractCredentialType(
+-          presentation, List.of("MembershipCredential")))
++      // compat: membership credential type configurable (-Dfc.compat.membership-type=<type IRI>)
++      String membershipType = System.getProperty("fc.compat.membership-type", "MembershipCredential");
++      if (!membershipType.equals(PresentationParser.extractCredentialType(
++          presentation, List.of(membershipType)))
+           || !issuer.equals(PresentationParser.extractIssuer(presentation))) {
+         throw new IllegalArgumentException("Membership policy not satisfied");
+       }
+-      var subjects = PresentationParser.collectCredentialSubjects(presentation);
++      var subjects = new java.util.ArrayList<>(PresentationParser.collectCredentialSubjects(presentation));
++      // compat: VC 2.0 allows credentialSubject as an array; a single subject counts as that subject
++      if (subjects.size() == 1 && subjects.getFirst().isArray() && subjects.getFirst().size() == 1) {
++        subjects.set(0, subjects.getFirst().get(0));
++      }
+       if (subjects.size() != 1 || !subjects.getFirst().path("id").isTextual()) {
+         throw new IllegalArgumentException("Unambiguous membership subject required");
+       }
+@@ -114,6 +130,13 @@ public class DcpMachineAuthenticationService {
+       throw ex;
+     } catch (RuntimeException | java.text.ParseException ex) {
+       // Upstream exceptions may contain raw tokens or presentations. Do not expose or log them.
++      // compat: name the reason in the log (exception type and the start of its message, never a token or body)
++      if (Boolean.getBoolean("fc.compat.edc-identityhub")) {
++        String reason = String.valueOf(ex.getMessage()).replaceAll("eyJ[A-Za-z0-9_.-]+", "<jwt>");
++        org.slf4j.LoggerFactory.getLogger(DcpMachineAuthenticationService.class).warn(
++            "compat: DCP membership authentication rejected: {}: {}", ex.getClass().getSimpleName(),
++            reason.substring(0, Math.min(300, reason.length())));
++      }
+       throw new BadCredentialsException("DCP membership authentication failed");
+     }
+   }
+diff --git a/fc-service-core/src/main/java/eu/xfsc/fc/core/service/dcp/DcpVerifierService.java b/fc-service-core/src/main/java/eu/xfsc/fc/core/service/dcp/DcpVerifierService.java
+index e3031e5..334d9c8 100644
+--- a/fc-service-core/src/main/java/eu/xfsc/fc/core/service/dcp/DcpVerifierService.java
++++ b/fc-service-core/src/main/java/eu/xfsc/fc/core/service/dcp/DcpVerifierService.java
+@@ -60,15 +60,46 @@ public class DcpVerifierService {
+     String holderDid = clientToken.holderDid();
+     String csUrl = credentialServiceDiscovery.resolveCredentialServiceUrl(holderDid);
+ 
+-    PresentationQueryDefinition definition = requestService.requireQueryDefinition(effectivePurpose)
+-        .requiresSubjectId(holderDid);
++    PresentationQueryDefinition definition = requestService.requireQueryDefinition(effectivePurpose);
++    // compat: VC 2.0 credentials of an EDC Identity Hub carry credentialSubject as an array, which this query check
++    // does not read; the subject binding is then checked in DcpMachineAuthenticationService
++    if (!Boolean.getBoolean("fc.compat.edc-identityhub")) {
++      definition = definition.requiresSubjectId(holderDid);
++    }
+ 
+     DcpPresentation dcp = DcpPresentation.create(DcpOptions.builder().build());
+     PresentationQueryMessage queryMessage = dcp.buildQueryMessage(definition);
+-    String verifierSi = verifierSiTokenFactory.create(csUrl, clientToken.opaqueToken());
++    // compat (-Dfc.compat.edc-identityhub=true): an EDC Identity Hub credential service expects the holder DID as
++    // audience of the verifier token and scopes in the form alias:discriminator:operation
++    boolean identityHub = Boolean.getBoolean("fc.compat.edc-identityhub");
++    if (identityHub && queryMessage.scope() != null) {
++      queryMessage = new PresentationQueryMessage(queryMessage.context(), queryMessage.type(),
++          queryMessage.scope().stream().map(s -> s.endsWith(":read") ? s : s + ":read").toList(),
++          queryMessage.presentationDefinition());
++    }
++    String verifierSi = verifierSiTokenFactory.create(identityHub ? holderDid : csUrl, clientToken.opaqueToken());
+ 
+     PresentationResponseMessage response =
+         credentialServiceClient.queryPresentations(csUrl, queryMessage, verifierSi);
++    if (identityHub && response.presentation() != null) {
++      // compat: an EDC Identity Hub returns a VC 2.0 presentation as a JWT whose payload is an
++      // EnvelopedVerifiablePresentation; continue with the enveloped (holder-signed) VP JWT it carries
++      String prefix = "data:application/vp+jwt,";
++      var unwrapped = response.presentation().stream().map(p -> {
++        if (p != null && p.isTextual()) {
++          var payload = de.eecc.dcp.vp.PresentationParser.parseJwtPayload(p.asText());
++          String id = payload == null ? null : payload.path("id").asText(null);
++          if (id != null && id.startsWith(prefix)
++              && "EnvelopedVerifiablePresentation".equals(payload.path("type").asText())) {
++            return (com.fasterxml.jackson.databind.JsonNode)
++                com.fasterxml.jackson.databind.node.TextNode.valueOf(id.substring(prefix.length()));
++          }
++        }
++        return p;
++      }).toList();
++      response = new PresentationResponseMessage(response.context(), response.type(), unwrapped,
++          response.presentationSubmission());
++    }
+ 
+     // Enforce structure and holder/issuer constraints. The caller verifies signatures and
+     // extracts the identity; generic claim extraction is unnecessary here and rejects valid
+diff --git a/fc-service-core/src/main/java/eu/xfsc/fc/core/service/dcp/SelfIssuedIdTokenValidator.java b/fc-service-core/src/main/java/eu/xfsc/fc/core/service/dcp/SelfIssuedIdTokenValidator.java
+index 3d0a0f1..6ccc217 100644
+--- a/fc-service-core/src/main/java/eu/xfsc/fc/core/service/dcp/SelfIssuedIdTokenValidator.java
++++ b/fc-service-core/src/main/java/eu/xfsc/fc/core/service/dcp/SelfIssuedIdTokenValidator.java
+@@ -91,6 +91,10 @@ public class SelfIssuedIdTokenValidator {
+ 
+     DIDDocument didDoc = didResolver.resolveDidDocument(iss);
+     List<VerificationMethod> methods = didDoc.getCapabilityInvocationVerificationMethodsDereferenced();
++    // compat: EDC Identity Hub DID documents list keys only under verificationMethod
++    if ((methods == null || methods.isEmpty()) && Boolean.getBoolean("fc.compat.edc-identityhub")) {
++      methods = didDoc.getVerificationMethods();
++    }
+     if (methods == null || methods.isEmpty()) {
+       throw invalid("No capabilityInvocation verification methods in DID document for: " + iss);
+     }
+diff --git a/fc-service-core/src/main/java/eu/xfsc/fc/core/service/verification/signature/JwtSignatureVerifier.java b/fc-service-core/src/main/java/eu/xfsc/fc/core/service/verification/signature/JwtSignatureVerifier.java
+index 4e195c4..585b003 100644
+--- a/fc-service-core/src/main/java/eu/xfsc/fc/core/service/verification/signature/JwtSignatureVerifier.java
++++ b/fc-service-core/src/main/java/eu/xfsc/fc/core/service/verification/signature/JwtSignatureVerifier.java
+@@ -101,10 +101,18 @@ public class JwtSignatureVerifier {
+     JWTClaimsSet claims = parseClaims(signedJwt);
+ 
+     // iss guard
+-    if (claims.getIssuer() == null) {
++    String iss = claims.getIssuer();
++    // compat: VC-JOSE credentials and presentations of an EDC Identity Hub carry no 'iss'; use 'issuer' or 'holder'
++    if (iss == null && Boolean.getBoolean("fc.compat.edc-identityhub")) {
++      Object named = claims.getClaim("issuer") != null ? claims.getClaim("issuer") : claims.getClaim("holder");
++      if (named instanceof java.util.Map<?, ?> map) {
++        named = map.get("id");
++      }
++      iss = named instanceof String s ? s : null;
++    }
++    if (iss == null) {
+       throw new ClientException("JWT missing 'iss' claim");
+     }
+-    String iss = claims.getIssuer();
+ 
+     // exp/nbf check (0s leeway, absent exp is valid per JWT spec)
+     try {
+@@ -124,6 +132,10 @@ public class JwtSignatureVerifier {
+ 
+     // assertionMethod lookup — only keys in assertionMethod are accepted
+     List<VerificationMethod> methods = didDoc.getAssertionMethodVerificationMethodsDereferenced();
++    // compat: EDC Identity Hub DID documents list keys only under verificationMethod
++    if ((methods == null || methods.isEmpty()) && Boolean.getBoolean("fc.compat.edc-identityhub")) {
++      methods = didDoc.getVerificationMethods();
++    }
+ 
+     if (kid != null) {
+       return verifyWithKid(signedJwt, header, kid, iss, methods);
+diff --git a/fc-service-core/src/main/java/eu/xfsc/fc/core/util/DidUtils.java b/fc-service-core/src/main/java/eu/xfsc/fc/core/util/DidUtils.java
+index 97219c4..2f5431e 100644
+--- a/fc-service-core/src/main/java/eu/xfsc/fc/core/util/DidUtils.java
++++ b/fc-service-core/src/main/java/eu/xfsc/fc/core/util/DidUtils.java
+@@ -26,7 +26,8 @@ public class DidUtils {
+ 	  public static URI resolveWebUri(URI uri) throws IOException {
+ 		String[] uri_parts = uri.getSchemeSpecificPart().split(":");
+ 		if (uri_parts.length >= 2 && "web".equals(uri_parts[0])) {
+-		  String url = "https://";
++		  // compat: plain HTTP for did:web inside a local testbed (-Dfc.compat.did-web-http=true)
++		  String url = Boolean.getBoolean("fc.compat.did-web-http") ? "http://" : "https://";
+ 	      url += uri_parts[1];
+ 		  if (uri_parts.length == 2) {
+ 		    url += "/.well-known";

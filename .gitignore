@@ -4,3 +4,4 @@ nachweis/lauf/
 __pycache__/
 *.pyc
 .venv/
+.m2-cache

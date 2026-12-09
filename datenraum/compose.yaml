@@ -2,6 +2,8 @@
 # Aufruf über datenraum/start.sh. Was hier passiert:
 #  1. Die Construct-X-Dienste laufen mit Images, die bau/upstream-bauen.sh aus den öffentlichen Quellen gebaut hat.
 #  2. Keine Ports nach außen: alles spricht im Docker-Netz miteinander; nur die Oberfläche ist auf 127.0.0.1 erreichbar.
+#     Jeder Dienst des Testbeds setzt seine Ports ausdrücklich zurück (ports: !reset []); ein !reset im gemeinsamen
+#     Anker x-konnektor wirkte nach dem YAML-Merge nicht. datenraum/start.sh prüft das vor jedem Start.
 #  3. Dazu kommen die Bestandsplattform des Herstellers (MariaDB, MySQL-kompatibel, mit einem REST-Adapter in PHP),
 #     der Produktpass-Dienst und der Ablauf, der Identitäten, Nachweise, Angebot, Vertrag und Abruf Schritt für
 #     Schritt ausführt und misst.
@@ -11,28 +13,35 @@ name: produktpass-datenraum
 
 x-konnektor: &konnektor
   pull_policy: never
-  ports: !reset []
 
 services:
   local-issuer-wallet:
     <<: *konnektor
+    ports: !reset []
     image: produktpass-datenraum/con-x-wallet:${WALLET_COMMIT:-05e064d}
   consumer-wallet:
     <<: *konnektor
+    ports: !reset []
     image: produktpass-datenraum/con-x-wallet:${WALLET_COMMIT:-05e064d}
+    environment:   # DCP-Token 30 statt 5 min gültig: das TCK schickt während seines ganzen Laufs dasselbe Token
+      EDC_IAM_STS_TOKEN_EXPIRATION: "30"
   provider-wallet:
     <<: *konnektor
+    ports: !reset []
     image: produktpass-datenraum/con-x-wallet:${WALLET_COMMIT:-05e064d}
   consumer-controlplane:
     <<: *konnektor
+    ports: !reset []
     image: produktpass-datenraum/con-x-controlplane-postgresql-hashicorp-vault:${CONSTRUCTX_EDC_COMMIT:-79dc21c}
   provider-controlplane:
     <<: *konnektor
+    ports: !reset []
     image: produktpass-datenraum/con-x-controlplane-postgresql-hashicorp-vault:${CONSTRUCTX_EDC_COMMIT:-79dc21c}
     environment:
       PRODUKTPASS_PRUEFSTATUS_PFLICHT: "true"   # Datenangebote nur mit pruefstatus = freigegeben
   consumer-dataplane:
     <<: *konnektor
+    ports: !reset []
     image: produktpass-datenraum/con-x-dataplane-postgresql-hashicorp-vault:${CONSTRUCTX_EDC_COMMIT:-79dc21c}
     healthcheck: &dp-gesund
       test: ["CMD-SHELL", "wget -q --spider http://localhost:8181/api/check/readiness || exit 1"]
@@ -40,12 +49,15 @@ services:
       retries: 40
   provider-dataplane:
     <<: *konnektor
+    ports: !reset []
     image: produktpass-datenraum/con-x-dataplane-postgresql-hashicorp-vault:${CONSTRUCTX_EDC_COMMIT:-79dc21c}
     healthcheck: *dp-gesund
   shared-vault:
     ports: !reset []
   shared-postgres:
     ports: !reset []
+    volumes:   # zusätzlich die Datenbanken für Katalog und Policy Hub
+      - ${REPO_DIR:?}/datenraum/katalog/datenbanken.sql:/docker-entrypoint-initdb.d/90-produktpass.sql:ro
 
   # Bestandsplattform des Herstellers: ihre Datenbank (MariaDB, MySQL-Protokoll) mit Beispieldaten und ein Benutzer,
   # der nur lesen darf (für den REST-Adapter).
@@ -114,4 +126,114 @@ services:
       - ${NACHWEIS_DIR:?}:/nachweis
     depends_on:
       produktpass-dienst: {condition: service_started}
+      katalog-einrichten: {condition: service_completed_successfully}
     networks: [con-x-test-network]
+
+  # ---- Katalog: Construct-X registry (Federated Catalogue von Eclipse XFSC), aus den Quellen gebaut ----------------
+  # Mitglieder registrieren dort ihre Gaia-X-Selbstbeschreibung und finden die Angebote der anderen. Jede Anfrage trägt
+  # ein DCP-Token aus der Wallet des Aufrufers; der Katalog holt sich daraufhin dessen Mitgliedsnachweis aus der Wallet
+  # und prüft ihn (Aussteller, Typ, Signaturen). Schalter -Dfc.compat.*: siehe bau/katalog-testbed.patch.
+  katalog-schluessel:   # frischer Schlüssel des Katalogs je Testbed (nichts davon im Repo)
+    image: produktpass-datenraum/katalog:${REGISTRY_COMMIT:-922a952}
+    pull_policy: never
+    user: "0"
+    entrypoint: ["sh", "-c", "java /werkzeug/Schluessel.java /schluessel && chown 1000 /schluessel/katalog.properties && chmod 600 /schluessel/katalog.properties"]
+    volumes:
+      - ${REPO_DIR:?}/datenraum/katalog/Schluessel.java:/werkzeug/Schluessel.java:ro
+      - katalog-schluessel:/schluessel
+    networks: [con-x-test-network]
+  katalog-did:          # DID-Dokument des Katalogs (did:web:katalog-did), damit die Wallets seine Anfragen prüfen
+    image: nginx:1.27.5-alpine
+    read_only: true
+    tmpfs: [/var/cache/nginx, /var/run]
+    volumes:
+      - ${REPO_DIR:?}/datenraum/katalog/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - katalog-schluessel:/schluessel:ro
+    depends_on:
+      katalog-schluessel: {condition: service_completed_successfully}
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1/.well-known/did.json"]
+      interval: 3s
+      retries: 20
+    networks: [con-x-test-network]
+  katalog-graph:        # Graphspeicher des Katalogs (Apache Jena Fuseki, Dockerfile aus dem Katalog-Projekt)
+    image: produktpass-datenraum/katalog-graph:${REGISTRY_COMMIT:-922a952}
+    pull_policy: never
+    environment:
+      JAVA_OPTIONS: "-Xmx512m"
+    command: ["--tdb2", "--loc=/fuseki/databases/ds", "--update", "/ds"]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://localhost:3030/ds || exit 1"]
+      interval: 3s
+      retries: 40
+    networks: [con-x-test-network]
+  katalog:
+    image: produktpass-datenraum/katalog:${REGISTRY_COMMIT:-922a952}
+    pull_policy: never
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://shared-postgres:5432/katalog
+      SPRING_DATASOURCE_USERNAME: admin
+      SPRING_DATASOURCE_PASSWORD: password
+      SPRING_DATASOURCE_HIKARI_MINIMUM_IDLE: "2"
+      SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE: "10"
+      GRAPHSTORE_IMPL: fuseki
+      GRAPHSTORE_FUSEKI_URI: http://katalog-graph:3030/ds
+      PUBLISHER_IMPL: none
+      MANAGEMENT_HEALTH_NEO4J_ENABLED: "false"   # Graphspeicher hier Fuseki, kein Neo4j
+      FEDERATED_CATALOGUE_VERIFICATION_SIGNATURE_VERIFIER: local
+      FEDERATED_CATALOGUE_DCP_VERIFIER_DID: did:web:katalog-did
+      FEDERATED_CATALOGUE_DCP_AUDIENCE: did:web:katalog-did
+      FEDERATED_CATALOGUE_DCP_POST_ASSETS_REQUIRED_ISSUER: did:web:local-issuer-wallet:con-x-issuer
+      SPRING_CONFIG_IMPORT: optional:file:/schluessel/katalog.properties
+      JAVA_TOOL_OPTIONS: >-
+        -Xmx768m -Dfc.compat.did-web-http=true -Dfc.compat.edc-identityhub=true
+        -Dfc.compat.membership-type=https://w3id.org/constructx/credentials/v0.1/MembershipCredential
+    volumes:
+      - katalog-schluessel:/schluessel:ro
+    depends_on:
+      shared-postgres: {condition: service_healthy}
+      katalog-graph: {condition: service_healthy}
+      katalog-did: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://localhost:8081/actuator/health || exit 1"]
+      interval: 3s
+      retries: 60
+    networks: [con-x-test-network]
+  katalog-einrichten:   # gespeicherte Mitgliedsabfrage auf den Nachweistyp des Testbeds stellen (vor dem Ablauf)
+    image: postgres:16.4-alpine
+    profiles: [ablauf]
+    environment:
+      PGPASSWORD: password
+    command: ["psql", "-h", "shared-postgres", "-U", "admin", "-d", "katalog", "-v", "ON_ERROR_STOP=1", "-f", "/einrichten.sql"]
+    volumes:
+      - ${REPO_DIR:?}/datenraum/katalog/einrichten.sql:/einrichten.sql:ro
+    depends_on:
+      katalog: {condition: service_healthy}
+    networks: [con-x-test-network]
+
+  # ---- Policy Hub (Construct-X), Backend aus den Quellen gebaut -------------------------------------------------------
+  # Hält die Richtlinien des Herstellers (Zugang, Vertrag) als ODRL; der Ablauf legt sie dort an und übernimmt sie von
+  # dort in den Konnektor. Nur das Backend mit seiner Datenbank im gemeinsamen PostgreSQL; die Oberfläche ist hier
+  # nicht gestartet.
+  policy-hub:
+    image: produktpass-datenraum/policy-hub:${POLICY_HUB_COMMIT:-049e8da}
+    pull_policy: never
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://shared-postgres:5432/policyhub
+      SPRING_DATASOURCE_USERNAME: admin
+      SPRING_DATASOURCE_PASSWORD: password
+      SPRING_SECURITY_USER_NAME: hersteller
+      SPRING_SECURITY_USER_PASSWORD: nur-lokal-im-testnetz
+      SPRING_JPA_SHOW_SQL: "false"
+      LOGGING_LEVEL_ORG_SPRINGFRAMEWORK_SECURITY: INFO
+      JAVA_TOOL_OPTIONS: -Xmx384m
+    depends_on:
+      shared-postgres: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /actuator/health HTTP/1.0\\r\\n\\r\\n' >&3 && grep -q UP <&3"]
+      interval: 3s
+      retries: 60
+    networks: [con-x-test-network]
+
+volumes:
+  katalog-schluessel:
