@@ -42,8 +42,10 @@ case "${1:-start}" in
     cat "$NACHWEIS_DIR/start.json" ;;
   ablauf)
     dc --profile ablauf run --rm ablauf || ergebnis=$?
-    # Was der Katalog bei der DCP-Anmeldung geprüft hat (Zeilen aus seinem Log, ohne Token)
-    dc logs --no-color --no-log-prefix katalog 2>/dev/null | grep -E "accepted SI token|queryPresentations;|compat: DCP" |
+    # Was der Katalog bei der DCP-Anmeldung, beim Registrieren und bei der Suche geprüft hat (Zeilen aus seinem Log,
+    # ohne Token): SI-Token, Abfrage des Nachweises, erkanntes Format, Signaturen, abgelegte Tripel, Prüfprotokoll
+    dc logs --no-color --no-log-prefix katalog 2>/dev/null |
+      grep -E "accepted SI token|queryPresentations;|compat: DCP|match; Loire typ|verified kid|non-credential RDF|dcp_operation" |
       sed -E 's/^([^ ]+) +[A-Z]+ +[0-9]+ --- \[[^]]*\] \[[^]]*\] \[[^]]*\] /\1 /' > "$NACHWEIS_DIR/katalog-log.txt" || true
     [ -z "${ergebnis:-}" ] || exit "$ergebnis"
     dc --profile ablauf run --rm -v "$UPSTREAM_DIR/gaia-x-ontology/package":/gaia-x:ro ablauf \

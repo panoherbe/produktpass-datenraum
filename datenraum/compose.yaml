@@ -188,6 +188,7 @@ services:
       JAVA_TOOL_OPTIONS: >-
         -Xmx768m -Dfc.compat.did-web-http=true -Dfc.compat.edc-identityhub=true
         -Dfc.compat.membership-type=https://w3id.org/constructx/credentials/v0.1/MembershipCredential
+        -Dfc.compat.vc-jose-typ=${KATALOG_VC_JOSE_TYP:-true}
     volumes:
       - katalog-schluessel:/schluessel:ro
     depends_on:

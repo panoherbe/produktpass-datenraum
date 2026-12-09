@@ -24,12 +24,16 @@ AGB_TEXT = "Nutzungsbedingungen Produktpass-Dienst (Beispiel). Nur für Mitglied
 
 def selbstbeschreibung(dienst_url: str = "http://produktpass-dienst:8000",
                        dsp_url: str = "http://provider-controlplane:9020/dsp/2025-1") -> dict:
-    anschrift = {"@type": "gx:Address", "vcard:street-address": "Kupferweg 7", "vcard:locality": "Musterstadt",
-                 "vcard:postal-code": "59000", "gx:countryCode": "DE", "gx:countryName": "Deutschland"}
+    # Jeder Knoten mit eigener Kennung (keine leeren Knoten): der Katalog legt die Beschreibung als Tripel ab und
+    # nimmt leere Knoten dabei nicht an (gesehen am 10.12.2026, registry 922a952).
+    anschrift = {"@id": "ex:anschrift", "@type": "gx:Address", "vcard:street-address": "Kupferweg 7",
+                 "vcard:locality": "Musterstadt", "vcard:postal-code": "59000", "gx:countryCode": "DE",
+                 "gx:countryName": "Deutschland"}
     return {"@context": KONTEXT, "@graph": [
         {"@id": "ex:hersteller", "@type": "gx:LegalPerson", "schema:name": "Musterkabelwerk GmbH (Beispiel)",
          "gx:registrationNumber": {"@id": "ex:registernummer"},
-         "gx:legalAddress": anschrift, "gx:headquartersAddress": anschrift},
+         "gx:legalAddress": {"@id": "ex:anschrift"}, "gx:headquartersAddress": {"@id": "ex:anschrift"}},
+        anschrift,
         {"@id": "ex:registernummer", "@type": "gx:LocalRegistrationNumber", "gx:local": "HRB 00000 (Beispiel)"},
         {"@id": "ex:agb", "@type": "gx:TermsAndConditions", "gx:url": {"@id": f"{dienst_url}/agb"},
          "gx:hash": hashlib.sha256(AGB_TEXT).hexdigest()},

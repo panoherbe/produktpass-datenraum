@@ -18,9 +18,15 @@ Wallet (wallet 05e064d, EDC Identity Hub 0.18) über DCP am 09.12.2026:
  7. VC 2.0: Inhaber und Aussteller stehen in „holder“ und „issuer“ statt „iss“.
  8. VC 2.0: credentialSubject als Liste mit einem Eintrag; EnvelopedVerifiableCredential als data-URL.
  9. Grund einer abgelehnten Anmeldung im Log (Typ und Anfang der Meldung, ohne Token).
-Danach lehnt der Katalog den Nachweis noch ab: er erkennt ein VC-2.0-JWT nur am Kopf typ „vp+jwt“/„vc+jwt“, den die
-Wallet nicht setzt. Ein Mitgliedsnachweis als VC 1.1 (JWT, wie ihn der Construct-X-Aussteller der Integrations-
-umgebung ausstellt) scheitert früher: der Katalog liest nur VC 2.0. Ergebnis je Lauf in nachweis/<Datum>/katalog.json.
+10. fc.compat.vc-jose-typ (seit 10.12.2026): Der Katalog erkennt ein VC-2.0-JWT (VC-JOSE) nur am Kopf typ
+    „vp+jwt“/„vc+jwt“ (mit cty), den die Wallet nicht setzt (VC-JOSE-COSE empfiehlt ihn, verlangt ihn nicht). Mit dem
+    Schalter nimmt er für ein JWT ohne typ (oder mit „JWT“) den Wert aus dem Inhalt: VC-2.0-Kontext und Typ
+    VerifiablePresentation → vp+jwt, VerifiableCredential → vc+jwt. Signaturen und alle übrigen Prüfungen bleiben.
+    Abschalten: KATALOG_VC_JOSE_TYP=false (datenraum/compose.yaml).
+Damit meldet sich der Hersteller über DCP an, registriert seine Gaia-X-Selbstbeschreibung, und der Elektrobetrieb
+findet sie per SPARQL-Suche. Ein Mitgliedsnachweis als VC 1.1 (JWT, wie ihn der Construct-X-Aussteller der
+Integrationsumgebung ausstellt) scheitert weiterhin: der Katalog liest nur VC 2.0. Ergebnis je Lauf in
+nachweis/<Datum>/katalog.json.
 
 diff --git a/fc-service-core/src/main/java/eu/xfsc/fc/core/service/dcp/DcpMachineAuthenticationService.java b/fc-service-core/src/main/java/eu/xfsc/fc/core/service/dcp/DcpMachineAuthenticationService.java
 index 80bec80..fd9280f 100644
@@ -206,3 +212,67 @@ index 97219c4..2f5431e 100644
  	      url += uri_parts[1];
  		  if (uri_parts.length == 2) {
  		    url += "/.well-known";
+diff --git a/fc-service-core/src/main/java/eu/xfsc/fc/core/service/verification/LoireCredentialProcessor.java b/fc-service-core/src/main/java/eu/xfsc/fc/core/service/verification/LoireCredentialProcessor.java
+--- a/fc-service-core/src/main/java/eu/xfsc/fc/core/service/verification/LoireCredentialProcessor.java
++++ b/fc-service-core/src/main/java/eu/xfsc/fc/core/service/verification/LoireCredentialProcessor.java
+@@ -76,6 +76,11 @@
+ 
+     final JWSHeader header = jwt.getHeader();
+     String typ = header.getType() != null ? header.getType().toString() : null;
++    // compat (-Dfc.compat.vc-jose-typ=true): an EDC Identity Hub signs VC 2.0 presentations and credentials
++    // (VC-JOSE) without the 'typ' header; take vp+jwt or vc+jwt from the payload instead
++    if (typ == null || "JWT".equals(typ)) {
++      typ = LoireJwtParser.compatTyp(ctx.parsedJson());
++    }
+     if (typ == null || !LOIRE_TYP_VALUES.contains(typ)) {
+       return Optional.empty();
+     }
+diff --git a/fc-service-core/src/main/java/eu/xfsc/fc/core/service/verification/LoireJwtParser.java b/fc-service-core/src/main/java/eu/xfsc/fc/core/service/verification/LoireJwtParser.java
+--- a/fc-service-core/src/main/java/eu/xfsc/fc/core/service/verification/LoireJwtParser.java
++++ b/fc-service-core/src/main/java/eu/xfsc/fc/core/service/verification/LoireJwtParser.java
+@@ -91,7 +91,7 @@
+     SignedJWT signedJwt = parseJwt(body);
+     JWSHeader header = signedJwt.getHeader();
+ 
+-    validateHeaders(header);
++    validateHeaders(header, signedJwt.getPayload().toString());
+     JWTClaimsSet claims = parseClaims(signedJwt);
+     rejectWrapperClaims(claims);
+ 
+@@ -118,9 +118,35 @@
+     }
+   }
+ 
+-  private void validateHeaders(JWSHeader header) {
++  /**
++   * compat (-Dfc.compat.vc-jose-typ=true): the 'typ' a VC-JOSE JWT without that header would carry, taken from its
++   * payload (VC 2.0 context and type VerifiablePresentation or VerifiableCredential); null when off or not VC 2.0.
++   */
++  static String compatTyp(com.fasterxml.jackson.databind.JsonNode payload) {
++    if (!Boolean.getBoolean("fc.compat.vc-jose-typ") || payload == null || !payload.has("@context")
++        || !payload.get("@context").toString().contains("\"https://www.w3.org/ns/credentials/v2\"")) {
++      return null;
++    }
++    String types = payload.path("type").toString();
++    return types.contains("\"VerifiablePresentation\"") ? "vp+jwt"
++        : types.contains("\"VerifiableCredential\"") ? "vc+jwt" : null;
++  }
++
++  private void validateHeaders(JWSHeader header, String payloadJson) {
+     String typ = header.getType() != null ? header.getType().toString() : null;
+     String cty = header.getContentType();
++    // compat (-Dfc.compat.vc-jose-typ=true): typ and cty of a VC-JOSE JWT that carries neither, from its payload
++    if ((typ == null || "JWT".equals(typ)) && Boolean.getBoolean("fc.compat.vc-jose-typ")) {
++      try {
++        String inferred = compatTyp(new com.fasterxml.jackson.databind.ObjectMapper().readTree(payloadJson));
++        if (inferred != null) {
++          typ = inferred;
++          cty = cty != null ? cty : inferred.substring(0, 2);
++        }
++      } catch (com.fasterxml.jackson.core.JsonProcessingException ex) {
++        throw new ClientException("Loire JWT payload is not JSON: " + ex.getOriginalMessage());
++      }
++    }
+ 
+     if (typ == null) {
+       throw new ClientException("Loire JWT missing required 'typ' header");

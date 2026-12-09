@@ -420,11 +420,15 @@ KATALOG, KATALOG_DID = "http://katalog:8081", "did:web:katalog-did"
 SCOPE_MITGLIED = f"org.eclipse.dspace.dcp.vc.type:{MEMBERSHIP}:read"
 STS = {"betrieb": ("http://consumer-wallet:9292/api/sts/token", BETRIEB, "consumersecret"),
        "hersteller": ("http://provider-wallet:9292/api/sts/token", HERSTELLER, "providersecret")}
+# Der Katalog legt jede Aussage als Tripel-Term ab, verbunden mit der registrierten Beschreibung
+# (<<( s p o )>> cred:credentialSubject <beschreibung>); Fuseki 6 (RDF 1.2) liest Tripel-Terme nur in dieser
+# Schreibweise, << s p o >> ist dort ein Reifier und findet nichts.
 SUCHE = """PREFIX gx: <https://w3id.org/gaia-x/development#>
 PREFIX schema: <https://schema.org/>
-SELECT DISTINCT ?angebot ?name WHERE {
-  { ?angebot a gx:ServiceOffering ; schema:name ?name }
-  UNION { << ?angebot a gx:ServiceOffering >> ?p ?o . << ?angebot schema:name ?name >> ?q ?r }
+PREFIX cred: <https://www.w3.org/2018/credentials#>
+SELECT DISTINCT ?angebot ?name ?beschreibung WHERE {
+  <<( ?angebot a gx:ServiceOffering )>> cred:credentialSubject ?beschreibung .
+  <<( ?angebot schema:name ?name )>> cred:credentialSubject ?beschreibung .
   FILTER(CONTAINS(LCASE(STR(?name)), "produktpass"))
 }"""
 
@@ -460,25 +464,40 @@ def katalog_probe(lauf: Lauf, ausgabe: pathlib.Path) -> dict:
                          "hersteller", KATALOG_DID)
     mit = lauf.schritt("Hersteller: Selbstbeschreibung im Katalog registrieren (DCP)", senden_roh, "POST",
                        f"{KATALOG}/assets", selbst, "application/ld+json", {"Authorization": f"Bearer {token}"})
+    suche_ohne = lauf.schritt("Katalog: suchen ohne Mitgliedsnachweis (Gegenprobe)", senden_roh, "POST",
+                              f"{KATALOG}/query", SUCHE.encode(), "application/sparql-query", {})
     suche = (None, "")
     if mit[0] in (200, 201):
         suche = lauf.schritt("Betrieb: im Katalog nach 'Produktpass' suchen (SPARQL, DCP)", senden_roh, "POST",
                              f"{KATALOG}/query", SUCHE.encode(), "application/sparql-query",
                              {"Authorization": f"Bearer {sts_token('betrieb', KATALOG_DID)}"})
     gefunden = suche[0] == 200 and "produktpass-dienst" in suche[1]
-    lauf.pruefe("Katalog (Construct-X registry) nimmt ohne Mitgliedsnachweis nichts an", ohne[0] == 401,
-                f"HTTP {ohne[0]}")
+    treffer = None
+    if suche[0] == 200:
+        try:
+            treffer = [{k: (v.get("value") if isinstance(v, dict) else v) for k, v in z.items()}
+                       for z in json.loads(suche[1]).get("items", [])]
+        except (ValueError, AttributeError):
+            treffer = None
+    lauf.pruefe("Katalog (Construct-X registry) nimmt ohne Mitgliedsnachweis nichts an und beantwortet keine Suche",
+                ohne[0] == 401 and suche_ohne[0] == 401,
+                f"Registrieren: HTTP {ohne[0]}, Suche: HTTP {suche_ohne[0]}")
+    lauf.pruefe("Katalog: Hersteller registriert sein Dienstangebot (Gaia-X), angemeldet über DCP mit dem "
+                "Mitgliedsnachweis aus seiner Wallet", mit[0] in (200, 201), f"HTTP {mit[0]}")
+    lauf.pruefe("Katalog: Elektrobetrieb findet das Angebot per Suche (SPARQL, angemeldet über DCP)", gefunden,
+                f"HTTP {suche[0]}, {len(treffer or [])} Treffer" if suche[0] else "nicht gesucht")
     ergebnis = {
-        "katalog": "Construct-X registry 922a952 (Federated Catalogue von Eclipse XFSC), Anpassungen: bau/katalog-testbed.patch",
-        "ohne_mitgliedsnachweis": {"http": ohne[0]},
+        "katalog": "Construct-X registry 922a952 (Federated Catalogue von Eclipse XFSC), Anpassungen für das Testbed: "
+                   "bau/katalog-testbed.patch (jede hinter einem Schalter -Dfc.compat.*)",
+        "ohne_mitgliedsnachweis": {"registrieren_http": ohne[0], "suche_http": suche_ohne[0]},
         "registrieren_mit_dcp": {"http": mit[0], "antwort": mit[1][:300]},
         "registriert": mit[0] in (200, 201),
-        "suche": {"http": suche[0], "antwort": suche[1][:600]} if suche[0] else None,
+        "suche": {"http": suche[0], "abfrage": SUCHE, "treffer": treffer,
+                  "antwort": None if treffer is not None else suche[1][:600]} if suche[0] else None,
         "gefunden": gefunden,
         "befund": None if gefunden else (
-            "Der Katalog nimmt das DCP-Token aus der Construct-X-Wallet an und holt den Mitgliedsnachweis aus ihr; "
-            "danach lehnt er den Nachweis ab (Grund im Katalog-Log: katalog-log.txt). Registrieren und Suchen sind "
-            "darum hier nicht gezeigt."),
+            "Registrieren oder Suchen ist in diesem Lauf nicht gelungen; Grund im Katalog-Log (katalog-log.txt) und "
+            "in den Antworten oben."),
     }
     (ausgabe / "katalog.json").write_text(json.dumps(ergebnis, ensure_ascii=False, indent=2))
     return ergebnis
