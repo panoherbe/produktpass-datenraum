@@ -183,4 +183,6 @@ jobs:
           v="${GITHUB_REF_NAME#v}"
           awk -v v="$v" '$0 ~ "^## \\[" v "\\]" {an=1; next} an && /^## \[/ {exit} an' CHANGELOG.md > notizen.md
           test -s notizen.md
+          # relative Verweise im CHANGELOG zeigen auf der Release-Seite auf den Stand des Tags
+          sed -i -E "s#\]\(([a-z][a-z0-9_./-]*)\)#](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/blob/${GITHUB_REF_NAME}/\1)#g" notizen.md
           gh release create "$GITHUB_REF_NAME" lieferung/* --title "$GITHUB_REF_NAME" --notes-file notizen.md --verify-tag
