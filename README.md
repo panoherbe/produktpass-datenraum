@@ -181,9 +181,10 @@ Einzeln prüfen: `docker build --target pruefung adapter-php` (PHP-Lint, PHPUnit
 ### Auslieferung prüfen
 
 Jede Version ist ein Tag `v*` mit einem [Release](https://github.com/panoherbe/produktpass-datenraum/releases): Image
-des Produktpass-Dienstes als Archiv, seine SBOM (CycloneDX) und der Abschnitt aus [`CHANGELOG.md`](CHANGELOG.md). Die
-CI signiert für das Archiv einen Herkunftsnachweis (SLSA Build Provenance) und die SBOM keyless über Sigstore; GitHub
-hält beide vor. Prüfen und laden:
+des Produktpass-Dienstes als Archiv, seine SBOM (CycloneDX; E-Mail-Adressen der Paketautoren entfernt mit
+[`bau/sbom-ohne-mail.py`](bau/sbom-ohne-mail.py), Komponenten, Versionen und Lizenzen bleiben) und der Abschnitt aus
+[`CHANGELOG.md`](CHANGELOG.md). Die CI signiert für das Archiv einen Herkunftsnachweis (SLSA Build Provenance) und die
+SBOM keyless über Sigstore; GitHub hält beide vor. Prüfen und laden:
 
 ```bash
 gh release download v0.2.0 -R panoherbe/produktpass-datenraum -p 'produktpass-dienst-image.tar.gz'

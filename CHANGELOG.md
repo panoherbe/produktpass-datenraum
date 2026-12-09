@@ -24,7 +24,7 @@ unverändert angekommen, Gaia-X 0 Meldungen, 20 Python-, 3 Integrations-, 4 PHPU
   `datenraum/start.sh tck`, Ergebnis je Test und Testgruppe in `dsp-tck.json`.
 - **Mitgliedsnachweise als VC 2.0 (VC-JOSE):** Aussteller, Wallets und Konnektoren arbeiten damit; VC 1.1 (JWT) bleibt
   wählbar (`NACHWEIS_FORMAT=VC1_0_JWT`).
-- **Lieferkette in der CI:** SBOM (CycloneDX) des Dienst-Images, Herkunftsnachweis (SLSA Build Provenance) und
+- **Lieferkette in der CI:** SBOM (CycloneDX, ohne E-Mail-Adressen der Paketautoren) des Dienst-Images, Herkunftsnachweis (SLSA Build Provenance) und
   SBOM-Bescheinigung, beide keyless über Sigstore signiert und bei GitHub abgelegt; Schwachstellen-Scan des Images
   (Trivy). Releases entstehen aus einem Tag `v*` mit Image-Archiv, SBOM und diesem Abschnitt.
 - **Barrierefreiheit:** axe-core prüft in der CI jede Seite der Oberfläche (Übersicht, Ablauf, jeder Pass) gegen

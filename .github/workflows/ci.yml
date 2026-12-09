@@ -147,6 +147,8 @@ jobs:
           output-file: lieferung/produktpass-dienst-sbom.cdx.json
           upload-artifact: false
           upload-release-assets: false
+      - name: E-Mail-Adressen der Paketautoren aus der SBOM entfernen (Komponenten, Versionen, Lizenzen bleiben)
+        run: python3 bau/sbom-ohne-mail.py lieferung/produktpass-dienst-sbom.cdx.json
       - name: Schwachstellen im Image (Trivy, CRITICAL)
         run: >
           docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.58.1 image --quiet
