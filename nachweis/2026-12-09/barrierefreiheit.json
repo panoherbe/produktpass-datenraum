@@ -1,0 +1,66 @@
+{
+  "erzeugt": "2026-12-09T22:45:56.131Z",
+  "werkzeug": "axe-core 4.14.1, Playwright 1.65.2 (Chromium)",
+  "regeln": [
+    "wcag2a",
+    "wcag2aa",
+    "wcag21a",
+    "wcag21aa",
+    "wcag22aa"
+  ],
+  "seiten": 7,
+  "verstoesse_gesamt": 0,
+  "ergebnisse": [
+    {
+      "seite": "/",
+      "http": 200,
+      "verstoesse": [],
+      "bestandene_regeln": 12,
+      "manuell_pruefen": [
+        "color-contrast"
+      ]
+    },
+    {
+      "seite": "/ablauf",
+      "http": 200,
+      "verstoesse": [],
+      "bestandene_regeln": 8,
+      "manuell_pruefen": []
+    },
+    {
+      "seite": "/pass/mk-cat7-4x2",
+      "http": 200,
+      "verstoesse": [],
+      "bestandene_regeln": 13,
+      "manuell_pruefen": []
+    },
+    {
+      "seite": "/pass/mk-h07z1-1x6",
+      "http": 200,
+      "verstoesse": [],
+      "bestandene_regeln": 13,
+      "manuell_pruefen": []
+    },
+    {
+      "seite": "/pass/mk-nhxmh-3x25",
+      "http": 200,
+      "verstoesse": [],
+      "bestandene_regeln": 13,
+      "manuell_pruefen": []
+    },
+    {
+      "seite": "/pass/mk-nymj-3x15",
+      "http": 200,
+      "verstoesse": [],
+      "bestandene_regeln": 13,
+      "manuell_pruefen": []
+    },
+    {
+      "seite": "/pass/mk-nymj-5x25",
+      "http": 200,
+      "verstoesse": [],
+      "bestandene_regeln": 10,
+      "manuell_pruefen": []
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "katalog": "Construct-X registry 922a952 (Federated Catalogue von Eclipse XFSC), Anpassungen: bau/katalog-testbed.patch",
+  "ohne_mitgliedsnachweis": {
+    "http": 401
+  },
+  "registrieren_mit_dcp": {
+    "http": 401,
+    "antwort": ""
+  },
+  "registriert": false,
+  "suche": null,
+  "gefunden": false,
+  "befund": "Der Katalog nimmt das DCP-Token aus der Construct-X-Wallet an und holt den Mitgliedsnachweis aus ihr; danach lehnt er den Nachweis ab (Grund im Katalog-Log: katalog-log.txt). Registrieren und Suchen sind darum hier nicht gezeigt."
+}

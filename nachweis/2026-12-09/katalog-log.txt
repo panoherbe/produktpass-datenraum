@@ -1,0 +1,4 @@
+2026-12-09T22:42:15.482Z .f.c.s.d.DcpMachineAuthenticationService : compat: DCP membership authentication rejected: DcpException: Authorization Bearer Self-Issued ID Token is required
+2026-12-09T22:42:15.621Z e.x.f.c.s.d.SelfIssuedIdTokenValidator   : validate; accepted SI token for holderDid=did:web:provider-wallet:user:provider
+2026-12-09T22:42:15.742Z e.x.f.c.s.dcp.CredentialServiceClient    : queryPresentations; url=http://provider-wallet:13131/api/credentials/v1/participants/user-provider/presentations/query, presentationCount=1
+2026-12-09T22:42:15.751Z .f.c.s.d.DcpMachineAuthenticationService : compat: DCP membership authentication rejected: ClientException: Unrecognizable JWT credential format — JWT does not have recognized typ header or vc/vp wrapper claims

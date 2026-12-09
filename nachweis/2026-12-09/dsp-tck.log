@@ -1,0 +1,608 @@
+Running DSP TCK v2025.1[0m
+
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+
+[2026-12-09T22:43:00.343984073] Started: TP:03-01: Verify transfer request, consumer completed
+[2026-12-09T22:43:00.595751275] FAILED: TP:03-01
+
+
+[2026-12-09T22:43:00.596260825] Started: TP:03-02: Verify transfer request, consumer suspended
+[2026-12-09T22:43:00.612237497] FAILED: TP:03-02
+
+
+[2026-12-09T22:43:00.612643008] Started: TP:03-03: Verify transfer request, provider started, consumer suspended, consumer completed
+[2026-12-09T22:43:00.626528585] FAILED: TP:03-03
+
+
+[2026-12-09T22:43:00.626926932] Started: TP:03-04: Verify transfer request, provider started, consumer terminated, consumer started
+[2026-12-09T22:43:00.640444404] FAILED: TP:03-04
+
+
+[2026-12-09T22:43:00.640921364] Started: TP:03-05: Verify transfer request, provider started, consumer terminated, consumer suspended
+[2026-12-09T22:43:00.654439719] FAILED: TP:03-05
+
+
+[2026-12-09T22:43:00.654857037] Started: TP:03-06: Verify transfer request, provider started, consumer terminated, consumer completed
+[2026-12-09T22:43:00.670827399] FAILED: TP:03-06
+
+
+[2026-12-09T22:43:00.674137362] Started: TP_C:02-01: Verify transfer request, provider started, consumer terminated
+[2026-12-09T22:43:01.294035303] FAILED: TP_C:02-01
+
+
+[2026-12-09T22:43:01.294662349] Started: TP_C:02-02: Verify transfer request, provider started, consumer completed
+[2026-12-09T22:43:01.903492772] FAILED: TP_C:02-02
+
+
+[2026-12-09T22:43:01.90393213] Started: TP_C:02-03: Verify transfer request, provider started, consumer suspended, consumer terminated
+[2026-12-09T22:43:02.512062519] FAILED: TP_C:02-03
+
+
+[2026-12-09T22:43:02.514751584] Started: TP_C:02-05: Verify transfer request, consumer terminated
+[2026-12-09T22:43:03.122106191] FAILED: TP_C:02-05
+
+
+[2026-12-09T22:43:03.123368053] Started: CN_C:01-01: Verify contract request, offer received, consumer accepted, provider agreed, consumer verified, provider finalized
+[2026-12-09T22:43:03.73421775] FAILED: CN_C:01-01
+
+
+[2026-12-09T22:43:03.734694034] Started: CN_C:01-02: Verify contract request, offer received, consumer counter-offer, provider terminated
+[2026-12-09T22:43:04.341923038] FAILED: CN_C:01-02
+
+
+[2026-12-09T22:43:04.342342605] Started: CN_C:01-03: Verify contract request, offer received, consumer terminated
+[2026-12-09T22:43:04.949611033] FAILED: CN_C:01-03
+
+
+[2026-12-09T22:43:04.950014272] Started: CN_C:01-04: Verify contract request, provider agreement, consumer verified, provider finalized
+[2026-12-09T22:43:05.557433579] FAILED: CN_C:01-04
+
+
+[2026-12-09T22:43:05.558603344] Started: CN:02-01: Verify contract request, provider terminated
+[2026-12-09T22:43:07.018129828] SUCCESSFUL: CN:02-01
+
+
+[2026-12-09T22:43:07.018560719] Started: CN:02-02: Verify contract request, consumer terminated
+[2026-12-09T22:43:07.36191199] SUCCESSFUL: CN:02-02
+
+
+[2026-12-09T22:43:07.362414651] Started: CN:02-03: Verify contract request, provider agreement, consumer terminated
+[2026-12-09T22:43:08.311006427] SUCCESSFUL: CN:02-03
+
+
+[2026-12-09T22:43:08.311573961] Started: CN:02-04: Verify contract request, offer received, consumer terminated
+[2026-12-09T22:43:23.35498777] FAILED: CN:02-04
+
+
+[2026-12-09T22:43:23.355421002] Started: CN:02-05: Verify contract request, offer received, provider terminated
+[2026-12-09T22:43:38.409798083] FAILED: CN:02-05
+
+
+[2026-12-09T22:43:38.410239287] Started: CN:02-06: Verify contract request, offer received, consumer accepted, provider terminated
+[2026-12-09T22:43:53.459926711] FAILED: CN:02-06
+
+
+[2026-12-09T22:43:53.460333298] Started: CN:02-07: Verify contract request, provider agreement, consumer verified, provider terminated
+[2026-12-09T22:43:56.35740434] SUCCESSFUL: CN:02-07
+
+
+[2026-12-09T22:43:56.358201666] Started: CN:01-01: Verify contract request, offer received, consumer terminated
+[2026-12-09T22:44:11.401967185] FAILED: CN:01-01
+
+
+[2026-12-09T22:44:11.402435526] Started: CN:01-02: Verify contract request, offer received, consumer counter-offer, provider terminated
+[2026-12-09T22:44:26.447462548] FAILED: CN:01-02
+
+
+[2026-12-09T22:44:26.44790519] Started: CN:01-03: Verify contract request, offer received, consumer accepted, provider agreement, consumer verified, provider finalized
+[2026-12-09T22:44:41.500130442] FAILED: CN:01-03
+
+
+[2026-12-09T22:44:41.50058122] Started: CN:01-04: Verify contract request, provider agreement, consumer verified, provider finalized
+[2026-12-09T22:44:43.681659315] SUCCESSFUL: CN:01-04
+
+
+[2026-12-09T22:44:43.68281894] Started: TP_C:01-01: Verify transfer request, provider started, provider terminated
+[2026-12-09T22:44:44.29111296] FAILED: TP_C:01-01
+
+
+[2026-12-09T22:44:44.291572577] Started: TP_C:01-02: Verify transfer request, provider started, provider completed
+[2026-12-09T22:44:44.898032363] FAILED: TP_C:01-02
+
+
+[2026-12-09T22:44:44.898508892] Started: TP_C:01-03: Verify transfer request, provider started, provider suspended, provider terminated
+[2026-12-09T22:44:45.504887351] FAILED: TP_C:01-03
+
+
+[2026-12-09T22:44:45.505295752] Started: TP_C:01-04: Verify transfer request, provider started, provider suspended, provider started, provider completed
+[2026-12-09T22:44:46.111781596] FAILED: TP_C:01-04
+
+
+[2026-12-09T22:44:46.112234846] Started: TP_C:01-05: Verify transfer request, provider terminated
+[2026-12-09T22:44:46.718354403] FAILED: TP_C:01-05
+
+
+[2026-12-09T22:44:46.719153205] Started: CN_C:03-01: Verify contract request, invalid provider finalized
+[2026-12-09T22:44:47.32527932] FAILED: CN_C:03-01
+
+
+[2026-12-09T22:44:47.325675216] Started: CN_C:03-02: Verify contract request, offer received, invalid provider agreed
+[2026-12-09T22:44:47.931696194] FAILED: CN_C:03-02
+
+
+[2026-12-09T22:44:47.9320979] Started: CN_C:03-03: Verify contract request, offer received, invalid provider finalized
+[2026-12-09T22:44:48.538526164] FAILED: CN_C:03-03
+
+
+[2026-12-09T22:44:48.53887598] Started: CN_C:03-04: Verify contract request, offer received, consumer accepted, invalid provider finalized
+[2026-12-09T22:44:49.145113645] FAILED: CN_C:03-04
+
+
+[2026-12-09T22:44:49.145573673] Started: CN_C:03-05: Verify contract request, offer received, consumer accepted, invalid provider offer
+[2026-12-09T22:44:49.751554812] FAILED: CN_C:03-05
+
+
+[2026-12-09T22:44:49.751987258] Started: CN_C:03-06: Verify contract request, offer received, consumer accepted, provider agreed, invalid provider finalized
+[2026-12-09T22:44:50.358077191] FAILED: CN_C:03-06
+
+
+[2026-12-09T22:44:50.358803366] Started: TP:02-01: Verify transfer request, provider started, consumer terminated
+[2026-12-09T22:44:50.368190118] FAILED: TP:02-01
+
+
+[2026-12-09T22:44:50.368591072] Started: TP:02-02: Verify transfer request, provider started, consumer completed
+[2026-12-09T22:44:50.379486539] FAILED: TP:02-02
+
+
+[2026-12-09T22:44:50.379855291] Started: TP:02-03: Verify transfer request, provider started, consumer suspended, consumer terminated
+[2026-12-09T22:44:50.389335646] FAILED: TP:02-03
+
+
+[2026-12-09T22:44:50.389894677] Started: TP:02-05: Verify transfer request, consumer terminated
+[2026-12-09T22:44:50.398798651] FAILED: TP:02-05
+
+
+[2026-12-09T22:44:50.399496572] Started: TP:01-01: Verify transfer request, provider started, provider terminated
+[2026-12-09T22:44:50.408430079] FAILED: TP:01-01
+
+
+[2026-12-09T22:44:50.408712767] Started: TP:01-02: Verify transfer request, provider started, provider completed
+[2026-12-09T22:44:50.418902014] FAILED: TP:01-02
+
+
+[2026-12-09T22:44:50.419230758] Started: TP:01-03: Verify transfer request, provider started, provider suspended, provider terminated
+[2026-12-09T22:44:50.4289527] FAILED: TP:01-03
+
+
+[2026-12-09T22:44:50.429298528] Started: TP:01-04: Verify transfer request, provider started, provider suspended, provider started, provider completed
+[2026-12-09T22:44:50.439699143] FAILED: TP:01-04
+
+
+[2026-12-09T22:44:50.440022638] Started: TP:01-05: Verify transfer request, provider terminated
+[2026-12-09T22:44:50.449317326] FAILED: TP:01-05
+
+
+[2026-12-09T22:44:50.450015837] Started: TP_C:03-01: Verify transfer request, provider completed
+[2026-12-09T22:44:51.055844983] FAILED: TP_C:03-01
+
+
+[2026-12-09T22:44:51.056292824] Started: TP_C:03-02: Verify transfer request, provider suspended
+[2026-12-09T22:44:51.662026734] FAILED: TP_C:03-02
+
+
+[2026-12-09T22:44:51.662388956] Started: TP_C:03-03: Verify transfer request, provider started, provider suspended, provider completed
+[2026-12-09T22:44:52.268345572] FAILED: TP_C:03-03
+
+
+[2026-12-09T22:44:52.268793855] Started: TP_C:03-04: Verify transfer request, provider started, provider terminated, provider started
+[2026-12-09T22:44:52.87480457] FAILED: TP_C:03-04
+
+
+[2026-12-09T22:44:52.875180918] Started: TP_C:03-05: Verify transfer request, provider started, provider terminated, provider suspended
+[2026-12-09T22:44:53.480973878] FAILED: TP_C:03-05
+
+
+[2026-12-09T22:44:53.481386082] Started: TP_C:03-06: Verify transfer request, provider started, provider terminated, provider completed
+[2026-12-09T22:44:54.087191355] FAILED: TP_C:03-06
+
+
+[2026-12-09T22:44:54.08796225] Started: CN_C:02-01: Verify contract request, provider terminated
+[2026-12-09T22:44:54.693893069] FAILED: CN_C:02-01
+
+
+[2026-12-09T22:44:54.69423979] Started: CN_C:02-02: Verify contract request, consumer terminated
+[2026-12-09T22:44:55.300278254] FAILED: CN_C:02-02
+
+
+[2026-12-09T22:44:55.300734569] Started: CN_C:02-03: Verify contract request, provider agreement, consumer terminated
+[2026-12-09T22:44:55.906491366] FAILED: CN_C:02-03
+
+
+[2026-12-09T22:44:55.906867918] Started: CN_C:02-04: Verify contract request, offer received, provider terminated
+[2026-12-09T22:44:56.512461172] FAILED: CN_C:02-04
+
+
+[2026-12-09T22:44:56.512802176] Started: CN_C:02-05: Verify contract request, offer received, consumer accepted, provider terminated
+[2026-12-09T22:44:57.118575139] FAILED: CN_C:02-05
+
+
+[2026-12-09T22:44:57.118903172] Started: CN_C:02-06: Verify contract request, provider agreement, consumer verified, provider terminated
+[2026-12-09T22:44:57.724471722] FAILED: CN_C:02-06
+
+
+[2026-12-09T22:44:57.725218863] Started: MET:01-01: Verify metadata request
+[2026-12-09T22:44:57.76178369] SUCCESSFUL: MET:01-01
+
+
+[2026-12-09T22:44:57.762447343] Started: CN:03-01: Verify contract request, provider agreement, consumer verified, provider finalized, invalid consumer terminated
+[2026-12-09T22:45:00.072068141] SUCCESSFUL: CN:03-01
+
+
+[2026-12-09T22:45:00.072560696] Started: CN:03-02: Verify contract request, offer received, invalid consumer verified
+[2026-12-09T22:45:15.113796692] FAILED: CN:03-02
+
+
+[2026-12-09T22:45:15.114159642] Started: CN:03-03: Verify contract request, offer received, consumer accepted, illegal consumer verified
+[2026-12-09T22:45:30.164085859] FAILED: CN:03-03
+
+
+[2026-12-09T22:45:30.164528203] Started: CN:03-04: Verify contract request, offer received, consumer counter-offer (x2), provider terminated
+[2026-12-09T22:45:45.217019957] FAILED: CN:03-04
+
+
+[2026-12-09T22:45:45.218035971] Started: CAT:01-01: Verify catalog request
+[2026-12-09T22:45:45.311777342] FAILED: CAT:01-01
+
+
+[2026-12-09T22:45:45.31220402] Started: CAT:01-02: Verify dataset request
+[2026-12-09T22:45:45.357867599] SUCCESSFUL: CAT:01-02
+
+
+[2026-12-09T22:45:45.358229583] Started: CAT:01-03: Verify dataset request not found
+[2026-12-09T22:45:45.397197559] SUCCESSFUL: CAT:01-03
+
+[2026-12-09T22:45:45.398690436] Passed tests: 9
+[2026-12-09T22:45:45.39877447] Failed tests: 56
+
+[2026-12-09T22:45:45.398820418] Failures:
+[2026-12-09T22:45:45.39915696] 
+   ■ org.eclipse.dataspacetck.dsp.verification.tp.TransferProcessProvider03Test.tp_03_01
+
+[2026-12-09T22:45:45.399305091]      [TP:03-01: Verify transfer request, consumer completed]
+[2026-12-09T22:45:45.399386471]      Unexpected 404 received for request: http://provider-controlplane:9020/dsp/2025-1/transfers/request
+
+[2026-12-09T22:45:45.399450865] 
+   ■ org.eclipse.dataspacetck.dsp.verification.tp.TransferProcessProvider03Test.tp_03_02
+
+[2026-12-09T22:45:45.399484554]      [TP:03-02: Verify transfer request, consumer suspended]
+[2026-12-09T22:45:45.39950953]      Unexpected 404 received for request: http://provider-controlplane:9020/dsp/2025-1/transfers/request
+
+[2026-12-09T22:45:45.399547164] 
+   ■ org.eclipse.dataspacetck.dsp.verification.tp.TransferProcessProvider03Test.tp_03_03
+
+[2026-12-09T22:45:45.399583008]      [TP:03-03: Verify transfer request, provider started, consumer suspended, consumer completed]
+[2026-12-09T22:45:45.399611995]      Unexpected 404 received for request: http://provider-controlplane:9020/dsp/2025-1/transfers/request
+
+[2026-12-09T22:45:45.399649069] 
+   ■ org.eclipse.dataspacetck.dsp.verification.tp.TransferProcessProvider03Test.tp_03_04
+
+[2026-12-09T22:45:45.399683454]      [TP:03-04: Verify transfer request, provider started, consumer terminated, consumer started]
+[2026-12-09T22:45:45.399722029]      Unexpected 404 received for request: http://provider-controlplane:9020/dsp/2025-1/transfers/request
+
+[2026-12-09T22:45:45.399756063] 
+   ■ org.eclipse.dataspacetck.dsp.verification.tp.TransferProcessProvider03Test.tp_03_05
+
+[2026-12-09T22:45:45.399785132]      [TP:03-05: Verify transfer request, provider started, consumer terminated, consumer suspended]
+[2026-12-09T22:45:45.399812613]      Unexpected 404 received for request: http://provider-controlplane:9020/dsp/2025-1/transfers/request
+
+[2026-12-09T22:45:45.399853251] 
+   ■ org.eclipse.dataspacetck.dsp.verification.tp.TransferProcessProvider03Test.tp_03_06
+
+[2026-12-09T22:45:45.399885296]      [TP:03-06: Verify transfer request, provider started, consumer terminated, consumer completed]
+[2026-12-09T22:45:45.399925667]      Unexpected 404 received for request: http://provider-controlplane:9020/dsp/2025-1/transfers/request
+
+[2026-12-09T22:45:45.39995979] 
+   ■ org.eclipse.dataspacetck.dsp.verification.tp.TransferProcessConsumer02Test.tp_c_02_01
+
+[2026-12-09T22:45:45.399989112]      [TP_C:02-01: Verify transfer request, provider started, consumer terminated]
+[2026-12-09T22:45:45.400015501]      Unexpected response code: 405
+
+[2026-12-09T22:45:45.400052131] 
+   ■ org.eclipse.dataspacetck.dsp.verification.tp.TransferProcessConsumer02Test.tp_c_02_02
+
+[2026-12-09T22:45:45.400078636]      [TP_C:02-02: Verify transfer request, provider started, consumer completed]
+[2026-12-09T22:45:45.40010262]      Unexpected response code: 405
+
+[2026-12-09T22:45:45.400132908] 
+   ■ org.eclipse.dataspacetck.dsp.verification.tp.TransferProcessConsumer02Test.tp_c_02_03
+
+[2026-12-09T22:45:45.400157079]      [TP_C:02-03: Verify transfer request, provider started, consumer suspended, consumer terminated]
+[2026-12-09T22:45:45.400175102]      Unexpected response code: 405
+
+[2026-12-09T22:45:45.400199859] 
+   ■ org.eclipse.dataspacetck.dsp.verification.tp.TransferProcessConsumer02Test.tp_c_02_05
+
+[2026-12-09T22:45:45.400223072]      [TP_C:02-05: Verify transfer request, consumer terminated]
+[2026-12-09T22:45:45.400240402]      Unexpected response code: 405
+
+[2026-12-09T22:45:45.400276695] 
+   ■ org.eclipse.dataspacetck.dsp.verification.cn.ContractNegotiationConsumer01Test.cn_c_01_01
+
+[2026-12-09T22:45:45.400313897]      [CN_C:01-01: Verify contract request, offer received, consumer accepted, provider agreed, consumer verified, provider finalized]
+[2026-12-09T22:45:45.400341351]      Unexpected response code: 405
+
+[2026-12-09T22:45:45.400368907] 
+   ■ org.eclipse.dataspacetck.dsp.verification.cn.ContractNegotiationConsumer01Test.cn_c_01_02
+
+[2026-12-09T22:45:45.400400166]      [CN_C:01-02: Verify contract request, offer received, consumer counter-offer, provider terminated]
+[2026-12-09T22:45:45.400419524]      Unexpected response code: 405
+
+[2026-12-09T22:45:45.400446261] 
+   ■ org.eclipse.dataspacetck.dsp.verification.cn.ContractNegotiationConsumer01Test.cn_c_01_03
+
+[2026-12-09T22:45:45.40047091]      [CN_C:01-03: Verify contract request, offer received, consumer terminated]
+[2026-12-09T22:45:45.400488715]      Unexpected response code: 405
+
+[2026-12-09T22:45:45.400512981] 
+   ■ org.eclipse.dataspacetck.dsp.verification.cn.ContractNegotiationConsumer01Test.cn_c_01_04
+
+[2026-12-09T22:45:45.400536076]      [CN_C:01-04: Verify contract request, provider agreement, consumer verified, provider finalized]
+[2026-12-09T22:45:45.400554206]      Unexpected response code: 405
+
+[2026-12-09T22:45:45.400579318] 
+   ■ org.eclipse.dataspacetck.dsp.verification.cn.ContractNegotiationProvider02Test.cn_02_04
+
+[2026-12-09T22:45:45.40060291]      [CN:02-04: Verify contract request, offer received, consumer terminated]
+[2026-12-09T22:45:45.400656233]      java.lang.RuntimeException: Timeout waiting for state to transition to OFFERED
+
+[2026-12-09T22:45:45.400702482] 
+   ■ org.eclipse.dataspacetck.dsp.verification.cn.ContractNegotiationProvider02Test.cn_02_05
+
+[2026-12-09T22:45:45.400732441]      [CN:02-05: Verify contract request, offer received, provider terminated]
+[2026-12-09T22:45:45.400751299]      java.lang.RuntimeException: Timeout waiting for state to transition to OFFERED
+
+[2026-12-09T22:45:45.40077698] 
+   ■ org.eclipse.dataspacetck.dsp.verification.cn.ContractNegotiationProvider02Test.cn_02_06
+
+[2026-12-09T22:45:45.400801688]      [CN:02-06: Verify contract request, offer received, consumer accepted, provider terminated]
+[2026-12-09T22:45:45.400819938]      java.lang.RuntimeException: Timeout waiting for state to transition to OFFERED
+
+[2026-12-09T22:45:45.400844765] 
+   ■ org.eclipse.dataspacetck.dsp.verification.cn.ContractNegotiationProvider01Test.cn_01_01
+
+[2026-12-09T22:45:45.400868525]      [CN:01-01: Verify contract request, offer received, consumer terminated]
+[2026-12-09T22:45:45.400885934]      java.lang.RuntimeException: Timeout waiting for state to transition to OFFERED
+
+[2026-12-09T22:45:45.400910415] 
+   ■ org.eclipse.dataspacetck.dsp.verification.cn.ContractNegotiationProvider01Test.cn_01_02
+
+[2026-12-09T22:45:45.400934402]      [CN:01-02: Verify contract request, offer received, consumer counter-offer, provider terminated]
+[2026-12-09T22:45:45.400952881]      java.lang.RuntimeException: Timeout waiting for state to transition to OFFERED
+
+[2026-12-09T22:45:45.40097781] 
+   ■ org.eclipse.dataspacetck.dsp.verification.cn.ContractNegotiationProvider01Test.cn_01_03
+
+[2026-12-09T22:45:45.4010022]      [CN:01-03: Verify contract request, offer received, consumer accepted, provider agreement, consumer verified, provider finalized]
+[2026-12-09T22:45:45.401028992]      java.lang.RuntimeException: Timeout waiting for state to transition to OFFERED
+
+[2026-12-09T22:45:45.40105423] 
+   ■ org.eclipse.dataspacetck.dsp.verification.tp.TransferProcessConsumer01Test.tp_c_01_01
+
+[2026-12-09T22:45:45.401082595]      [TP_C:01-01: Verify transfer request, provider started, provider terminated]
+[2026-12-09T22:45:45.401100433]      Unexpected response code: 405
+
+[2026-12-09T22:45:45.401126697] 
+   ■ org.eclipse.dataspacetck.dsp.verification.tp.TransferProcessConsumer01Test.tp_c_01_02
+
+[2026-12-09T22:45:45.40115086]      [TP_C:01-02: Verify transfer request, provider started, provider completed]
+[2026-12-09T22:45:45.40116915]      Unexpected response code: 405
+
+[2026-12-09T22:45:45.401197647] 
+   ■ org.eclipse.dataspacetck.dsp.verification.tp.TransferProcessConsumer01Test.tp_c_01_03
+
+[2026-12-09T22:45:45.401222325]      [TP_C:01-03: Verify transfer request, provider started, provider suspended, provider terminated]
+[2026-12-09T22:45:45.401240348]      Unexpected response code: 405
+
+[2026-12-09T22:45:45.401268067] 
+   ■ org.eclipse.dataspacetck.dsp.verification.tp.TransferProcessConsumer01Test.tp_c_01_04
+
+[2026-12-09T22:45:45.401298086]      [TP_C:01-04: Verify transfer request, provider started, provider suspended, provider started, provider completed]
+[2026-12-09T22:45:45.401316753]      Unexpected response code: 405
+
+[2026-12-09T22:45:45.401340982] 
+   ■ org.eclipse.dataspacetck.dsp.verification.tp.TransferProcessConsumer01Test.tp_c_01_05
+
+[2026-12-09T22:45:45.401365034]      [TP_C:01-05: Verify transfer request, provider terminated]
+[2026-12-09T22:45:45.401387219]      Unexpected response code: 405
+
+[2026-12-09T22:45:45.401412974] 
+   ■ org.eclipse.dataspacetck.dsp.verification.cn.ContractNegotiationConsumer03Test.cn_c_03_01
+
+[2026-12-09T22:45:45.401436449]      [CN_C:03-01: Verify contract request, invalid provider finalized]
+[2026-12-09T22:45:45.401468489]      Unexpected response code: 405
+
+[2026-12-09T22:45:45.401493688] 
+   ■ org.eclipse.dataspacetck.dsp.verification.cn.ContractNegotiationConsumer03Test.cn_c_03_02
+
+[2026-12-09T22:45:45.401517111]      [CN_C:03-02: Verify contract request, offer received, invalid provider agreed]
+[2026-12-09T22:45:45.401538413]      Unexpected response code: 405
+
+[2026-12-09T22:45:45.401562302] 
+   ■ org.eclipse.dataspacetck.dsp.verification.cn.ContractNegotiationConsumer03Test.cn_c_03_03
+
+[2026-12-09T22:45:45.40159108]      [CN_C:03-03: Verify contract request, offer received, invalid provider finalized]
+[2026-12-09T22:45:45.401608368]      Unexpected response code: 405
+
+[2026-12-09T22:45:45.40163259] 
+   ■ org.eclipse.dataspacetck.dsp.verification.cn.ContractNegotiationConsumer03Test.cn_c_03_04
+
+[2026-12-09T22:45:45.401655876]      [CN_C:03-04: Verify contract request, offer received, consumer accepted, invalid provider finalized]
+[2026-12-09T22:45:45.401673004]      Unexpected response code: 405
+
+[2026-12-09T22:45:45.401696934] 
+   ■ org.eclipse.dataspacetck.dsp.verification.cn.ContractNegotiationConsumer03Test.cn_c_03_05
+
+[2026-12-09T22:45:45.401720148]      [CN_C:03-05: Verify contract request, offer received, consumer accepted, invalid provider offer]
+[2026-12-09T22:45:45.401736898]      Unexpected response code: 405
+
+[2026-12-09T22:45:45.401763816] 
+   ■ org.eclipse.dataspacetck.dsp.verification.cn.ContractNegotiationConsumer03Test.cn_c_03_06
+
+[2026-12-09T22:45:45.401787851]      [CN_C:03-06: Verify contract request, offer received, consumer accepted, provider agreed, invalid provider finalized]
+[2026-12-09T22:45:45.401805793]      Unexpected response code: 405
+
+[2026-12-09T22:45:45.401835004] 
+   ■ org.eclipse.dataspacetck.dsp.verification.tp.TransferProcessProvider02Test.tp_02_01
+
+[2026-12-09T22:45:45.401868405]      [TP:02-01: Verify transfer request, provider started, consumer terminated]
+[2026-12-09T22:45:45.401885684]      Unexpected 404 received for request: http://provider-controlplane:9020/dsp/2025-1/transfers/request
+
+[2026-12-09T22:45:45.401909811] 
+   ■ org.eclipse.dataspacetck.dsp.verification.tp.TransferProcessProvider02Test.tp_02_02
+
+[2026-12-09T22:45:45.401934879]      [TP:02-02: Verify transfer request, provider started, consumer completed]
+[2026-12-09T22:45:45.401951756]      Unexpected 404 received for request: http://provider-controlplane:9020/dsp/2025-1/transfers/request
+
+[2026-12-09T22:45:45.401977905] 
+   ■ org.eclipse.dataspacetck.dsp.verification.tp.TransferProcessProvider02Test.tp_02_03
+
+[2026-12-09T22:45:45.40200204]      [TP:02-03: Verify transfer request, provider started, consumer suspended, consumer terminated]
+[2026-12-09T22:45:45.402019019]      Unexpected 404 received for request: http://provider-controlplane:9020/dsp/2025-1/transfers/request
+
+[2026-12-09T22:45:45.402043656] 
+   ■ org.eclipse.dataspacetck.dsp.verification.tp.TransferProcessProvider02Test.tp_02_05
+
+[2026-12-09T22:45:45.402070483]      [TP:02-05: Verify transfer request, consumer terminated]
+[2026-12-09T22:45:45.402087168]      Unexpected 404 received for request: http://provider-controlplane:9020/dsp/2025-1/transfers/request
+
+[2026-12-09T22:45:45.402110637] 
+   ■ org.eclipse.dataspacetck.dsp.verification.tp.TransferProcessProvider01Test.tp_01_01
+
+[2026-12-09T22:45:45.402136066]      [TP:01-01: Verify transfer request, provider started, provider terminated]
+[2026-12-09T22:45:45.40215334]      Unexpected 404 received for request: http://provider-controlplane:9020/dsp/2025-1/transfers/request
+
+[2026-12-09T22:45:45.402177515] 
+   ■ org.eclipse.dataspacetck.dsp.verification.tp.TransferProcessProvider01Test.tp_01_02
+
+[2026-12-09T22:45:45.402200111]      [TP:01-02: Verify transfer request, provider started, provider completed]
+[2026-12-09T22:45:45.402219864]      Unexpected 404 received for request: http://provider-controlplane:9020/dsp/2025-1/transfers/request
+
+[2026-12-09T22:45:45.402270997] 
+   ■ org.eclipse.dataspacetck.dsp.verification.tp.TransferProcessProvider01Test.tp_01_03
+
+[2026-12-09T22:45:45.402297464]      [TP:01-03: Verify transfer request, provider started, provider suspended, provider terminated]
+[2026-12-09T22:45:45.402314755]      Unexpected 404 received for request: http://provider-controlplane:9020/dsp/2025-1/transfers/request
+
+[2026-12-09T22:45:45.402338729] 
+   ■ org.eclipse.dataspacetck.dsp.verification.tp.TransferProcessProvider01Test.tp_01_04
+
+[2026-12-09T22:45:45.402365636]      [TP:01-04: Verify transfer request, provider started, provider suspended, provider started, provider completed]
+[2026-12-09T22:45:45.402387333]      Unexpected 404 received for request: http://provider-controlplane:9020/dsp/2025-1/transfers/request
+
+[2026-12-09T22:45:45.402411187] 
+   ■ org.eclipse.dataspacetck.dsp.verification.tp.TransferProcessProvider01Test.tp_01_05
+
+[2026-12-09T22:45:45.402434341]      [TP:01-05: Verify transfer request, provider terminated]
+[2026-12-09T22:45:45.402450882]      Unexpected 404 received for request: http://provider-controlplane:9020/dsp/2025-1/transfers/request
+
+[2026-12-09T22:45:45.402476308] 
+   ■ org.eclipse.dataspacetck.dsp.verification.tp.TransferProcessConsumer03Test.tp_c_03_01
+
+[2026-12-09T22:45:45.40251491]      [TP_C:03-01: Verify transfer request, provider completed]
+[2026-12-09T22:45:45.402546667]      Unexpected response code: 405
+
+[2026-12-09T22:45:45.402572694] 
+   ■ org.eclipse.dataspacetck.dsp.verification.tp.TransferProcessConsumer03Test.tp_c_03_02
+
+[2026-12-09T22:45:45.402595981]      [TP_C:03-02: Verify transfer request, provider suspended]
+[2026-12-09T22:45:45.402611354]      Unexpected response code: 405
+
+[2026-12-09T22:45:45.402631626] 
+   ■ org.eclipse.dataspacetck.dsp.verification.tp.TransferProcessConsumer03Test.tp_c_03_03
+
+[2026-12-09T22:45:45.402652737]      [TP_C:03-03: Verify transfer request, provider started, provider suspended, provider completed]
+[2026-12-09T22:45:45.402669396]      Unexpected response code: 405
+
+[2026-12-09T22:45:45.402697744] 
+   ■ org.eclipse.dataspacetck.dsp.verification.tp.TransferProcessConsumer03Test.tp_c_03_04
+
+[2026-12-09T22:45:45.402718851]      [TP_C:03-04: Verify transfer request, provider started, provider terminated, provider started]
+[2026-12-09T22:45:45.402734435]      Unexpected response code: 405
+
+[2026-12-09T22:45:45.402754818] 
+   ■ org.eclipse.dataspacetck.dsp.verification.tp.TransferProcessConsumer03Test.tp_c_03_05
+
+[2026-12-09T22:45:45.402777348]      [TP_C:03-05: Verify transfer request, provider started, provider terminated, provider suspended]
+[2026-12-09T22:45:45.402796868]      Unexpected response code: 405
+
+[2026-12-09T22:45:45.402817968] 
+   ■ org.eclipse.dataspacetck.dsp.verification.tp.TransferProcessConsumer03Test.tp_c_03_06
+
+[2026-12-09T22:45:45.402839007]      [TP_C:03-06: Verify transfer request, provider started, provider terminated, provider completed]
+[2026-12-09T22:45:45.402853647]      Unexpected response code: 405
+
+[2026-12-09T22:45:45.402873109] 
+   ■ org.eclipse.dataspacetck.dsp.verification.cn.ContractNegotiationConsumer02Test.cn_c_02_01
+
+[2026-12-09T22:45:45.402894732]      [CN_C:02-01: Verify contract request, provider terminated]
+[2026-12-09T22:45:45.402909686]      Unexpected response code: 405
+
+[2026-12-09T22:45:45.402928422] 
+   ■ org.eclipse.dataspacetck.dsp.verification.cn.ContractNegotiationConsumer02Test.cn_c_02_02
+
+[2026-12-09T22:45:45.40294954]      [CN_C:02-02: Verify contract request, consumer terminated]
+[2026-12-09T22:45:45.402964612]      Unexpected response code: 405
+
+[2026-12-09T22:45:45.402989743] 
+   ■ org.eclipse.dataspacetck.dsp.verification.cn.ContractNegotiationConsumer02Test.cn_c_02_03
+
+[2026-12-09T22:45:45.40301177]      [CN_C:02-03: Verify contract request, provider agreement, consumer terminated]
+[2026-12-09T22:45:45.403026595]      Unexpected response code: 405
+
+[2026-12-09T22:45:45.403045558] 
+   ■ org.eclipse.dataspacetck.dsp.verification.cn.ContractNegotiationConsumer02Test.cn_c_02_04
+
+[2026-12-09T22:45:45.40306623]      [CN_C:02-04: Verify contract request, offer received, provider terminated]
+[2026-12-09T22:45:45.403080838]      Unexpected response code: 405
+
+[2026-12-09T22:45:45.403099401] 
+   ■ org.eclipse.dataspacetck.dsp.verification.cn.ContractNegotiationConsumer02Test.cn_c_02_05
+
+[2026-12-09T22:45:45.403120642]      [CN_C:02-05: Verify contract request, offer received, consumer accepted, provider terminated]
+[2026-12-09T22:45:45.403141299]      Unexpected response code: 405
+
+[2026-12-09T22:45:45.403161694] 
+   ■ org.eclipse.dataspacetck.dsp.verification.cn.ContractNegotiationConsumer02Test.cn_c_02_06
+
+[2026-12-09T22:45:45.403181968]      [CN_C:02-06: Verify contract request, provider agreement, consumer verified, provider terminated]
+[2026-12-09T22:45:45.40319659]      Unexpected response code: 405
+
+[2026-12-09T22:45:45.403214927] 
+   ■ org.eclipse.dataspacetck.dsp.verification.cn.ContractNegotiationProvider03Test.cn_03_02
+
+[2026-12-09T22:45:45.403236366]      [CN:03-02: Verify contract request, offer received, invalid consumer verified]
+[2026-12-09T22:45:45.403251361]      java.lang.RuntimeException: Timeout waiting for state to transition to OFFERED
+
+[2026-12-09T22:45:45.403270397] 
+   ■ org.eclipse.dataspacetck.dsp.verification.cn.ContractNegotiationProvider03Test.cn_03_03
+
+[2026-12-09T22:45:45.403291542]      [CN:03-03: Verify contract request, offer received, consumer accepted, illegal consumer verified]
+[2026-12-09T22:45:45.403307995]      java.lang.RuntimeException: Timeout waiting for state to transition to OFFERED
+
+[2026-12-09T22:45:45.403330834] 
+   ■ org.eclipse.dataspacetck.dsp.verification.cn.ContractNegotiationProvider03Test.cn_03_04
+
+[2026-12-09T22:45:45.403363255]      [CN:03-04: Verify contract request, offer received, consumer counter-offer (x2), provider terminated]
+[2026-12-09T22:45:45.403392937]      java.lang.RuntimeException: Timeout waiting for state to transition to OFFERED
+
+[2026-12-09T22:45:45.403412316] 
+   ■ org.eclipse.dataspacetck.dsp.verification.catalog.Catalog01Test.cat_01_01
+
+[2026-12-09T22:45:45.403432774]      [CAT:01-01: Verify catalog request]
+[2026-12-09T22:45:45.403446879]      Invalid message: [must be valid to one and only one schema, but 0 are valid, object found, array expected, required property 'rightOperand' not found, required property 'operator' not found, required property 'leftOperand' not found, must be valid to one and only one schema, but 0 are valid, object found, array expected, required property 'rightOperand' not found, required property 'operator' not found, required property 'leftOperand' not found, must be valid to one and only one schema, but 0 are valid, object found, array expected, required property 'rightOperand' not found, required property 'operator' not found, required property 'leftOperand' not found, must be valid to one and only one schema, but 0 are valid, object found, array expected, required property 'rightOperand' not found, required property 'operator' not found, required property 'leftOperand' not found]
+
+
+
+[2026-12-09T22:45:45.403474507] Test run complete

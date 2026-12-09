@@ -1,0 +1,5 @@
+Tests auf dem Stand 1246cf6, gemessen 2026-12-09T23:46:33+01:00
+pytest tests/ (im Image des Dienstes): 20 passed, 3 skipped, 2 warnings in 9.04s
+PHP-Adapter gegen MariaDB (adapter-php/gegen-datenbank.sh): 3 passed in 0.13s
+PHPUnit (adapter-php, Stufe pruefung): OK (4 tests, 23 assertions)
+JUnit edc-erweiterung (bau/upstream-bauen.sh): tests="4" skipped="0" failures="0" errors="0"
