@@ -6,8 +6,9 @@ Produktdaten sind erfundene Beispieldaten.
 
 ## [0.2.0] – 2026-12-10
 
-Messlauf: [`nachweis/2026-12-09/`](nachweis/2026-12-09/) auf dem Code-Stand `1246cf6`; der Tag fügt danach nur
-Dokumentation, Ergebnisdateien und den neu aufgenommenen Rundgang hinzu. 15 von 15 Prüfungen, 4 von 4 Pässen
+Messlauf: [`nachweis/2026-12-09/`](nachweis/2026-12-09/) auf dem Code-Stand `1246cf6`; der Tag (`b258bd0`) fügt danach
+Dokumentation, Ergebnisdateien, den neu aufgenommenen Rundgang und zwei Änderungen an der CI hinzu (feste Verweise in
+den Release-Notizen, SBOM ohne E-Mail-Adressen); der Code des Datenraums ist derselbe. 15 von 15 Prüfungen, 4 von 4 Pässen
 unverändert angekommen, Gaia-X 0 Meldungen, 20 Python-, 3 Integrations-, 4 PHPUnit- und 4 JUnit-Tests grün.
 
 ### Neu
