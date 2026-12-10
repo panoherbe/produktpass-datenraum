@@ -1,0 +1,40 @@
+# Argo CD: ein eigenes Projekt mit genau einer Quelle (Helm-Repository im Cluster, siehe helm-repo.yaml) und einem Ziel
+# (Namensraum default), dazu die Application, die den Produktpass-Dienst aus dem Helm-Chart ausrollt und im Zustand
+# des Charts hält (automatischer Abgleich, Selbstheilung). Argo CD in der Kern-Installation legt kein Projekt
+# „default“ an; das eigene Projekt erlaubt auch nur, was dieser Dienst braucht.
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: produktpass
+  namespace: argocd
+spec:
+  description: Produktpass-Dienst aus seinem Helm-Chart, nur in den Namensraum default
+  sourceRepos: [http://helm-repo.default.svc.cluster.local]
+  destinations: [{server: https://kubernetes.default.svc, namespace: default}]
+  clusterResourceWhitelist: []
+  namespaceResourceWhitelist:
+    - {group: apps, kind: Deployment}
+    - {group: "", kind: Service}
+    - {group: networking.k8s.io, kind: NetworkPolicy}
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: produktpass
+  namespace: argocd
+spec:
+  project: produktpass
+  source:
+    repoURL: http://helm-repo.default.svc.cluster.local
+    chart: produktpass-dienst
+    targetRevision: 0.1.0
+    helm:
+      releaseName: produktpass
+      valuesObject:
+        networkPolicy: {enabled: false}   # kind ohne NetworkPolicy-Durchsetzung; im Betrieb an
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: default
+  syncPolicy:
+    automated: {prune: true, selfHeal: true}
+    retry: {limit: 5, backoff: {duration: 5s, factor: 2, maxDuration: 1m}}
