@@ -35,7 +35,7 @@ import urllib.parse
 import urllib.request
 import uuid
 
-from wandler import gaiax, quelle
+from wandler import bmecat, gaiax, quelle
 
 ISSUER = "did:web:local-issuer-wallet:con-x-issuer"
 BETRIEB = "did:web:consumer-wallet:user:consumer"      # Elektrobetrieb (Consumer)
@@ -414,6 +414,36 @@ def stammdaten_vergleichen(lauf: Lauf, dsn: str, rest: str, dienst: str) -> dict
     return {**v, "dienst": {k: herkunft.get(k) for k in ("quelle", "adresse")}}
 
 
+# ---- Produktkatalog als BMEcat mit ETIM-Merkmalen ----------------------------------------------------------------
+
+BMECAT = pathlib.Path(bmecat.__file__).resolve().parents[1] / "daten" / "bmecat" / "kabel-beispiel.xml"
+
+
+def bmecat_pruefen(lauf: Lauf, dsn: str, dienst: str, ausgabe: pathlib.Path) -> dict:
+    """Derselbe Bestand als BMEcat-Katalog mit ETIM-Merkmalen (erfundene Beispieldaten): wandeln, prüfen, Feld für
+    Feld mit der Bestandsdatenbank vergleichen und jede freigegebene Verwaltungsschale mit der des Produktpass-Dienstes
+    (der aus der Datenbank liest). Ergebnis in bmecat.json."""
+    db = quelle.lesen(dsn)
+    bericht, paesse = lauf.schritt("Hersteller: BMEcat-Katalog (ETIM-Merkmale) in Produktpässe wandeln und prüfen",
+                                   bmecat.wandeln, BMECAT, os.environ.get("ONTOLOGIEN", "/opt/constructx-ontologies"), db)
+    gleich_aas = [p.id for p in paesse if p.freigegeben
+                  and json.loads(json.dumps(p.umgebung)) == http("GET", f"{dienst}/aas/{p.id}")]
+    frei = [p.id for p in paesse if p.freigegeben]
+    bericht["verwaltungsschalen_gleich_wie_dienst"] = gleich_aas
+    v = bericht["vergleich"]
+    ausgabe.mkdir(parents=True, exist_ok=True)
+    (ausgabe / "bmecat.json").write_text(json.dumps(bericht, ensure_ascii=False, indent=2, default=str))
+    ok = (bericht["gewandelt"] == bericht["produkte"] and not bericht["fehler"] and not bericht["merkmale_nicht_abgebildet"]
+          and not v["abweichungen"] and v["felder"] > 0 and frei and sorted(gleich_aas) == sorted(frei))
+    lauf.pruefe("BMEcat-Katalog (ETIM) gewandelt: alle Artikel, alle Merkmale abgebildet, gleich wie aus der Datenbank", ok,
+                f"{bericht['gewandelt']} von {bericht['produkte']} Artikeln, {bericht['merkmale_abgebildet']} von "
+                f"{bericht['merkmale']} Merkmalen abgebildet; Feld für Feld gleich wie die Bestandsdatenbank "
+                f"({v['felder']} Felder, {len(v['abweichungen'])} Abweichungen); {len(gleich_aas)} von {len(frei)} "
+                f"freigegebenen Verwaltungsschalen gleich wie im Produktpass-Dienst, "
+                f"{bericht['produkte'] - len(frei)} gesperrt")
+    return {k: bericht[k] for k in ("produkte", "gewandelt", "merkmale", "merkmale_abgebildet")}
+
+
 # ---- Katalog (Construct-X registry) ------------------------------------------------------------------------------
 
 KATALOG, KATALOG_DID = "http://katalog:8081", "did:web:katalog-did"
@@ -581,6 +611,8 @@ def main(argv=None) -> int:
 
     # 2. Bestandsplattform: der Dienst liest über den PHP-Adapter; der Adapter liefert dasselbe wie die Datenbank
     vergleich = stammdaten_vergleichen(lauf, a.bestand_dsn, a.rest, a.dienst)
+    # 2a. Derselbe Bestand als BMEcat-Katalog mit ETIM-Merkmalen (Austauschformat des Großhandels)
+    bmecat_ergebnis = bmecat_pruefen(lauf, a.bestand_dsn, a.dienst, a.ausgabe)
 
     # 2b. Katalog: Selbstbeschreibung des Angebots registrieren und wiederfinden (Construct-X registry, DCP)
     katalog_ergebnis = katalog_probe(lauf, a.ausgabe)
@@ -656,7 +688,8 @@ def main(argv=None) -> int:
                          "catalog", "Prüfstelle")
 
     bericht = lauf.schreiben({"abgerufen": ergebnisse, "angebote": [x["id"] for x in angebote],
-                              "quellenvergleich": vergleich, "negativproben": proben, "richtlinien": richtlinien,
+                              "quellenvergleich": vergleich, "bmecat": bmecat_ergebnis, "negativproben": proben,
+                              "richtlinien": richtlinien,
                               "katalog": {k: katalog_ergebnis[k] for k in ("registriert", "gefunden")},
                               "construct_x": {"connector": "constructx-edc", "wallet": "con-x-wallet-sql-vault",
                                               "policy_hub": "policy-hub", "katalog": "registry",

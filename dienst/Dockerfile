@@ -16,6 +16,7 @@ COPY dienst ./dienst
 COPY datenraum ./datenraum
 COPY formen ./formen
 COPY vorlagen ./vorlagen
+COPY daten/bmecat ./daten/bmecat
 RUN useradd --system --uid 10001 dienst
 USER 10001
 EXPOSE 8000
