@@ -5,20 +5,24 @@ Zwei Schritte um den Lauf des TCK herum (datenraum/start.sh tck):
   python -m datenraum.tck auswerten --ordner /tck --ausgabe /nachweis
                                                         Konsolenausgabe des TCK je Test und Testgruppe auswerten
 
-Was das TCK braucht und was der Ablauf dafür tut:
-  * Datensätze mit festen Kennungen (CAT0101 …, ACN0101 …): legt vorbereiten im Konnektor an, mit offener Richtlinie
-    und Prüfstatus „freigegeben“ (sonst weist die eigene Erweiterung sie ab).
+Was das TCK braucht (README des TCK, Abschnitt 2) und was der Lauf dafür tut:
+  * Datensätze, Angebote und Vereinbarungen mit festen Kennungen (CAT0101, ACN0101 …, Angebot CD123:ACN0101:456,
+    Vereinbarungen ATP0101 …, ATPC0101 …) und Wächter, die den Konnektor je Testfall die Schritte gehen lassen, die
+    das TCK erwartet (eigenes Angebot, Abbruch, Abschluss, Pause): legt die Erweiterung edc-tck/ im Konnektor des
+    Herstellers an, übernommen aus Eclipse EDC (Herkunft und Änderungen: edc-tck/HERKUNFT.md). Sie ist nur für den Lauf
+    des TCK eingeschaltet (datenraum/start.sh tck startet die Control Plane dafür mit PRODUKTPASS_TCK=true neu und
+    danach wieder ohne).
+  * Auslöse-Endpunkte, über die das TCK den Konnektor als Verbraucher eine Verhandlung oder Übertragung beginnen lässt
+    (CN_C, TP_C): ebenfalls aus edc-tck/, nur im Docker-Netz (provider-controlplane:8687/tck).
   * Ein Token für jede DSP-Anfrage: Der Konnektor nimmt nur Anfragen von Mitgliedern an (DCP). vorbereiten holt darum
     beim Secure Token Service der Wallet des Elektrobetriebs ein Token (30 min gültig) für den Hersteller; das TCK
-    schickt es unverändert mit. Das Token steht nur in der Konfiguration im Arbeitsordner, nie im Ergebnis.
-  * Vereinbarungen mit festen Kennungen (ATP0101 …) für die Übertragungstests und Auslöse-Endpunkte für die Tests,
-    in denen der Konnektor Verbraucher ist (CN_C, TP_C): gibt es in diesem Konnektor nicht; diese Tests scheitern
-    erwartbar, das Ergebnis sagt es je Gruppe.
+    schickt es unverändert mit. Das Token steht nur in der Konfiguration im Arbeitsordner, nie im Ergebnis. Anders als
+    im Testaufbau von EDC selbst bleibt die Anmeldung also eingeschaltet; der Konnektor kennt das TCK unter der DID
+    des Elektrobetriebs.
 """
 from __future__ import annotations
 
 import argparse
-import base64
 import datetime as dt
 import json
 import pathlib
@@ -27,22 +31,23 @@ import sys
 import urllib.parse
 import urllib.request
 
-from datenraum.ablauf import EDC, HERSTELLER, MGMT, BETRIEB, MEMBERSHIP, VAULT, VAULT_TOKEN, http, senden
+from datenraum.ablauf import BETRIEB, HERSTELLER, MEMBERSHIP, VAULT, VAULT_TOKEN, http
 
 DSP_URL = "http://provider-controlplane:9020/dsp/2025-1"
 DSP_BASIS = "http://provider-controlplane:9020/dsp"
 STS_BETRIEB = "http://consumer-wallet:9292/api/sts/token"
 SCOPE = f"org.eclipse.dspace.dcp.vc.type:{MEMBERSHIP}:read"
-CAT = {"CAT_01_01": "CAT0101", "CAT_01_02": "CAT0102"}
+TCK_API = "http://provider-controlplane:8687/tck"   # Auslöse-Endpunkte aus edc-tck/ (nur im Docker-Netz)
+CAT = {"CAT_01_01": "CAT0101", "CAT_01_02": "CAT0102", "CAT_01_03": "CAT0103"}
 CN = ["01_01", "01_02", "01_03", "01_04", "02_01", "02_02", "02_03", "02_04", "02_05", "02_06", "02_07",
       "03_01", "03_02", "03_03", "03_04"]
+CN_C = ["01_01", "01_02", "01_03", "01_04", "02_01", "02_02", "02_03", "02_04", "02_05", "02_06",
+        "03_01", "03_02", "03_03", "03_04", "03_05", "03_06"]
+TP = ["01_01", "01_02", "01_03", "01_04", "01_05", "02_01", "02_02", "02_03", "02_04", "02_05",
+      "03_01", "03_02", "03_03", "03_04", "03_05", "03_06"]
 GRUPPEN = {"MET": "Metadaten (Versionen)", "CAT": "Katalog", "CN": "Vertragsverhandlung, Konnektor als Anbieter",
            "TP": "Übertragung, Konnektor als Anbieter", "CN_C": "Vertragsverhandlung, Konnektor als Verbraucher",
            "TP_C": "Übertragung, Konnektor als Verbraucher"}
-
-
-def b64(text: str) -> str:
-    return base64.b64encode(text.encode()).decode()
 
 
 def sts_token(audience: str) -> str:
@@ -58,21 +63,7 @@ def sts_token(audience: str) -> str:
 
 
 def vorbereiten(ordner: pathlib.Path) -> None:
-    url, key = MGMT["hersteller"]
-    kopf = {"x-api-key": key}
-    offen = {"@context": "http://www.w3.org/ns/odrl.jsonld", "@type": "Set",
-             "permission": [{"action": "use"}], "prohibition": [], "obligation": []}
-    code, _ = senden("POST", f"{url}/v3/policydefinitions", {"@context": EDC, "@id": "tck-offen", "policy": offen}, kopf)
-    assert code in (200, 409), code
-    datensaetze = list(CAT.values()) + [f"ACN{n.replace('_', '')}" for n in CN]
-    for d in datensaetze:
-        senden("POST", f"{url}/v3/assets", {"@context": EDC, "@id": d, "properties": {
-            "name": f"TCK-Datensatz {d}", "pruefstatus": "freigegeben"},
-            "dataAddress": {"type": "HttpData", "baseUrl": "http://produktpass-dienst:8000/agb"}}, kopf)
-        senden("POST", f"{url}/v3/contractdefinitions", {
-            "@context": EDC, "@id": f"tck-{d}", "accessPolicyId": "tck-offen", "contractPolicyId": "tck-offen",
-            "assetsSelector": [{"operandLeft": "https://w3id.org/edc/v0.0.1/ns/id", "operator": "=",
-                                "operandRight": d}]}, kopf)
+    """Schreibt die Konfiguration des TCK; Testdaten, Wächter und Auslöse-Endpunkte bringt edc-tck/ im Konnektor mit."""
     zeilen = {
         "dataspacetck.debug": "false", "dataspacetck.ansi": "false", "dataspacetck.dsp.local.connector": "false",
         "dataspacetck.host": "0.0.0.0", "dataspacetck.port": "8083", "dataspacetck.callback.address": "http://tck:8083",
@@ -80,20 +71,22 @@ def vorbereiten(ordner: pathlib.Path) -> None:
         "dataspacetck.dsp.connector.http.base.url": DSP_BASIS,
         "dataspacetck.dsp.connector.http.headers.authorization": "Bearer " + sts_token(HERSTELLER),
         "dataspacetck.dsp.default.wait": "15",   # Sekunden, die das TCK höchstens auf eine Antwort wartet
-        # Pflichtangaben des TCK: Adressen, über die es den Konnektor als Verbraucher eine Verhandlung oder
-        # Übertragung beginnen lässt. Einen solchen Auslöse-Endpunkt hat der Konnektor nicht (das wäre eine eigene
-        # Erweiterung); die Tests CN_C und TP_C scheitern darum an dieser Stelle.
-        "dataspacetck.dsp.connector.negotiation.initiate.url": "http://provider-controlplane:9010/kein-ausloeser",
-        "dataspacetck.dsp.connector.transfer.initiate.url": "http://provider-controlplane:9010/kein-ausloeser",
+        "dataspacetck.dsp.connector.negotiation.initiate.url": f"{TCK_API}/negotiations/requests",
+        "dataspacetck.dsp.connector.transfer.initiate.url": f"{TCK_API}/transfers/requests",
     }
     zeilen.update({f"{k}_DATASETID": v for k, v in CAT.items()})
     for n in CN:
-        d = f"ACN{n.replace('_', '')}"
-        zeilen[f"CN_{n}_DATASETID"] = d
-        zeilen[f"CN_{n}_OFFERID"] = f"{b64('tck-' + d)}:{b64(d)}:{b64('tck')}"
+        zeilen[f"CN_{n}_DATASETID"] = f"ACN{n.replace('_', '')}"
+        zeilen[f"CN_{n}_OFFERID"] = f"CD123:ACN{n.replace('_', '')}:456"
+    for n in CN_C:
+        zeilen[f"CN_C_{n}_DATASETID"] = f"ACNC{n.replace('_', '')}"
+    for n in TP:
+        for gruppe, kennung in (("TP", "ATP"), ("TP_C", "ATPC")):
+            zeilen[f"{gruppe}_{n}_AGREEMENTID"] = f"{kennung}{n.replace('_', '')}"
+            zeilen[f"{gruppe}_{n}_FORMAT"] = "HttpData-PULL"
     ordner.mkdir(parents=True, exist_ok=True)
     (ordner / "tck.properties").write_text("".join(f"{k}={v}\n" for k, v in zeilen.items()))
-    print(f"TCK vorbereitet: {len(datensaetze)} Datensätze, Konfiguration in {ordner / 'tck.properties'}")
+    print(f"TCK vorbereitet: Konfiguration mit {len(zeilen)} Einträgen in {ordner / 'tck.properties'}")
 
 
 STATUS = re.compile(r"\]\s+(SUCCESSFUL|FAILED|ABORTED|SKIPPED|DISABLED):\s+((?:MET|CAT|CN_C|CN|TP_C|TP):\d{2}-\d{2})")

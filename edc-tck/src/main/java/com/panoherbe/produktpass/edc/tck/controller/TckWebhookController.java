@@ -1,0 +1,115 @@
+/*
+ *  Copyright (c) 2025 Metaform Systems, Inc.
+ *
+ *  This program and the accompanying materials are made available under the
+ *  terms of the Apache License, Version 2.0 which is available at
+ *  https://www.apache.org/licenses/LICENSE-2.0
+ *
+ *  SPDX-License-Identifier: Apache-2.0
+ *
+ *  Contributors:
+ *       Metaform Systems, Inc. - initial API and implementation
+ *       Panagiotis Herbe - adapted for produktpass-datenraum (2026-12-10): the TCK participant id is mapped to the
+ *       DID the TCK authenticates with (DCP), so that the counterparty of the negotiation matches the token
+ *
+ */
+
+package com.panoherbe.produktpass.edc.tck.controller;
+
+import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.POST;
+import jakarta.ws.rs.Path;
+import jakarta.ws.rs.Produces;
+import org.eclipse.edc.connector.controlplane.contract.spi.types.negotiation.ContractRequest;
+import org.eclipse.edc.connector.controlplane.contract.spi.types.offer.ContractOffer;
+import org.eclipse.edc.connector.controlplane.services.spi.contractnegotiation.ContractNegotiationService;
+import org.eclipse.edc.connector.controlplane.services.spi.transferprocess.TransferProcessService;
+import org.eclipse.edc.connector.controlplane.transfer.spi.types.TransferRequest;
+import org.eclipse.edc.participantcontext.single.spi.SingleParticipantContextSupplier;
+import org.eclipse.edc.policy.model.Action;
+import org.eclipse.edc.policy.model.Permission;
+import org.eclipse.edc.policy.model.Policy;
+import org.eclipse.edc.policy.model.PolicyType;
+import org.eclipse.edc.spi.EdcException;
+import org.eclipse.edc.spi.monitor.Monitor;
+import org.eclipse.edc.spi.types.domain.callback.CallbackAddress;
+
+import java.util.List;
+import java.util.UUID;
+
+import static jakarta.ws.rs.core.MediaType.APPLICATION_JSON;
+
+/**
+ * Implements TCK web hooks.
+ */
+@Consumes(APPLICATION_JSON)
+@Produces(APPLICATION_JSON)
+@Path("/")
+public class TckWebhookController {
+
+    private final Monitor monitor;
+    private final ContractNegotiationService negotiationService;
+    private final TransferProcessService transferProcessService;
+    private final SingleParticipantContextSupplier participantContextSupplier;
+    private final String counterparty;
+
+    public TckWebhookController(Monitor monitor, ContractNegotiationService negotiationService, TransferProcessService transferProcessService,
+                                SingleParticipantContextSupplier participantContextSupplier, String counterparty) {
+        this.monitor = monitor;
+        this.negotiationService = negotiationService;
+        this.transferProcessService = transferProcessService;
+        this.participantContextSupplier = participantContextSupplier;
+        this.counterparty = counterparty;
+    }
+
+    /**
+     * The TCK names itself TCK_PARTICIPANT; with DCP this connector knows it by the DID of the token it sends.
+     */
+    private String provider(String providerId) {
+        return "TCK_PARTICIPANT".equals(providerId) ? counterparty : providerId;
+    }
+
+    @POST
+    @Path("/negotiations/requests")
+    public void startNegotiation(ContractNegotiationRequest request) {
+
+        var contractOffer = ContractOffer.Builder.newInstance()
+                .id(request.offerId())
+                .assetId(request.datasetId())
+                .policy(defaultPolicy(provider(request.providerId())))
+                .build();
+        var contractRequest = ContractRequest.Builder.newInstance()
+                .callbackAddresses(List.of(CallbackAddress.Builder.newInstance().uri(request.connectorAddress()).build()))
+                .counterPartyAddress(request.connectorAddress())
+                .contractOffer(contractOffer)
+                .protocol("dataspace-protocol-http:2025-1")
+                .build();
+
+        monitor.debug("Starting contract negotiation for [provider, address, offer]: [%s, %s, %s]".formatted(request.providerId(), request.connectorAddress(), request.offerId()));
+
+        negotiationService.initiateNegotiation(participantContextSupplier.get().getContent(), contractRequest);
+    }
+
+    private Policy defaultPolicy(String providerId) {
+        return Policy.Builder.newInstance().assigner(providerId)
+                .type(PolicyType.OFFER)
+                .permission(Permission.Builder.newInstance().action(Action.Builder.newInstance().type("http://www.w3.org/ns/odrl/2/use").build()).build())
+                .build();
+    }
+
+    @POST
+    @Path("/transfers/requests")
+    public void startTransfer(TransferProcessRequest request) {
+
+        var transferRequest = TransferRequest.Builder.newInstance()
+                .id(request.agreementId() + "_" + UUID.randomUUID())
+                .transferType(request.format())
+                .counterPartyAddress(request.connectorAddress())
+                .protocol("dataspace-protocol-http:2025-1")
+                .contractId(request.agreementId())
+                .build();
+
+        monitor.debug("Starting transfer process for [provider, address, agreement, format]: [%s, %s, %s, %s]".formatted(request.providerId(), request.connectorAddress(), request.agreementId(), request.format()));
+        transferProcessService.initiateTransfer(participantContextSupplier.get().getContent(), transferRequest).orElseThrow(f -> new EdcException(f.getFailureDetail()));
+    }
+}

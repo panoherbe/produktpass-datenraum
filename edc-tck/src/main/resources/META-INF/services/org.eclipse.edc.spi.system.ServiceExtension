@@ -1,0 +1,3 @@
+com.panoherbe.produktpass.edc.tck.guard.TckGuardExtension
+com.panoherbe.produktpass.edc.tck.setup.TckSetupExtension
+com.panoherbe.produktpass.edc.tck.controller.TckControllerExtension

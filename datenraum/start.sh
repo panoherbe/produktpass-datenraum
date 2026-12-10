@@ -5,8 +5,8 @@
 #                                 (ohne Bau) und schreibt ihn nach nachweis/<Datum>/start.json
 #   datenraum/start.sh ablauf     Ablauf ausführen und die Gaia-X-Selbstbeschreibung prüfen, Ergebnis nach
 #                                 nachweis/<Datum>/
-#   datenraum/start.sh tck        Dataspace Protocol TCK gegen den Konnektor des Herstellers, Ergebnis nach
-#                                 nachweis/<Datum>/dsp-tck.json
+#   datenraum/start.sh tck        Dataspace Protocol TCK gegen den Konnektor des Herstellers (dafür kurz mit der
+#                                 TCK-Vorbereitung aus edc-tck/), Ergebnis nach nachweis/<Datum>/dsp-tck.json
 #   datenraum/start.sh stopp      alles beenden und Daten löschen
 # Ein anderer Ergebnisordner: NACHWEIS_DIR=… für Start und Ablauf gleich setzen.
 set -euo pipefail
@@ -52,6 +52,10 @@ case "${1:-start}" in
       python -m wandler.gaiax --gaiax /gaia-x --ausgabe /nachweis ;;
   tck)    # Dataspace Protocol TCK gegen den Konnektor des Herstellers (nach dem Ablauf), Ergebnis dsp-tck.json
     T="$UPSTREAM_DIR/tck-lauf"; rm -rf "$T"; mkdir -p "$T"   # Arbeitsordner außerhalb des Repos (Token)
+    # Control Plane des Herstellers für den Lauf mit eingeschalteter TCK-Vorbereitung (edc-tck/) neu starten, danach
+    # wieder ohne; Daten bleiben in der Datenbank.
+    PRODUKTPASS_TCK=true dc up -d --wait --no-deps provider-controlplane
+    trap 'dc up -d --wait --no-deps provider-controlplane' EXIT
     dc --profile ablauf run --rm -v "$T":/tck ablauf python -m datenraum.tck vorbereiten --ordner /tck
     # Der Konnektor nennt in seinen DSP-Antworten zusätzlich den JSON-LD-Kontext https://w3id.org/edc/dspace/v0.0.1;
     # das TCK kennt nur die DSP-Kontexte. Das Dokument liegt im Konnektor, das TCK bekommt es von dort.
@@ -63,6 +67,7 @@ case "${1:-start}" in
       -Ddataspacetck.dsp.jsonld.context.edc.path=/tck/edc-dspace.jsonld \
       -jar /opt/dsp-tck-runtime.jar -config /tck/tck.properties > "$T/tck.log" 2>&1 || true
     rm -f "$T/tck.properties"
+    dc logs --no-color provider-controlplane > "$T/provider-controlplane.log" 2>&1 || true   # zur Fehlersuche, nicht im Repo
     dc --profile ablauf run --rm -v "$T":/tck ablauf python -m datenraum.tck auswerten --ordner /tck --ausgabe /nachweis ;;
   stopp)  dc --profile ablauf down -v --remove-orphans ;;
   *)      dc "$@" ;;

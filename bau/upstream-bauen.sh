@@ -4,7 +4,8 @@
 # Die fertigen Images des Projekts liegen in einer geschlossenen Registry; die Quellen sind offen (Apache-2.0).
 # Alles läuft in Containern, nichts auf dem Host.
 # In die Control Plane kommt die eigene Erweiterung edc-erweiterung/ („nur freigegebene Datenangebote“): erst ihre
-# JUnit-Tests, dann im selben Jar wie der Konnektor (bau/erweiterung-einhaengen.sh).
+# JUnit-Tests, dann im selben Jar wie der Konnektor (bau/erweiterung-einhaengen.sh); ebenso die Vorbereitung für das
+# Dataspace Protocol TCK (edc-tck/, nur für den Lauf des TCK eingeschaltet).
 set -euo pipefail
 HIER="$(cd "$(dirname "$0")" && pwd)"
 # shellcheck source=upstream.env
@@ -64,6 +65,9 @@ CPJAR="$ZIEL/constructx-edc/$CP/build/libs/$(basename "$CP").jar"
 [ "$(in_jar "$CPJAR" 'com/panoherbe/produktpass/edc/PruefstatusExtension.class')" = 1 ] ||
   { echo "Erweiterung fehlt im Jar der Control Plane" >&2; exit 1; }
 echo "Erweiterung im Jar der Control Plane: ja"
+[ "$(in_jar "$CPJAR" 'com/panoherbe/produktpass/edc/tck/setup/TckSetupExtension.class')" = 1 ] ||
+  { echo "TCK-Vorbereitung fehlt im Jar der Control Plane" >&2; exit 1; }
+echo "TCK-Vorbereitung im Jar der Control Plane: ja (nur mit PRODUKTPASS_TCK_VORBEREITUNG=true wirksam)"
 gradle wallet ":${W//\//:}:shadowJar" ":${W//\//:}:generateRuntimeClasspathDeps" -x test -x javadoc
 
 for p in "$CP" "$DP"; do

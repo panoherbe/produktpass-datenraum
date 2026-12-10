@@ -39,6 +39,11 @@ services:
     image: produktpass-datenraum/con-x-controlplane-postgresql-hashicorp-vault:${CONSTRUCTX_EDC_COMMIT:-79dc21c}
     environment:
       PRODUKTPASS_PRUEFSTATUS_PFLICHT: "true"   # Datenangebote nur mit pruefstatus = freigegeben
+      # Vorbereitung für das Dataspace Protocol TCK (edc-tck/): Testdaten, Wächter, Auslöse-Endpunkt auf Port 8687 im
+      # Docker-Netz. Nur während `datenraum/start.sh tck` an (PRODUKTPASS_TCK=true), sonst aus.
+      PRODUKTPASS_TCK_VORBEREITUNG: "${PRODUKTPASS_TCK:-false}"
+      PRODUKTPASS_TCK_GEGENSEITE: did:web:consumer-wallet:user:consumer   # mit dessen DCP-Token fragt das TCK an
+      PRODUKTPASS_TCK_DATENADRESSE: http://produktpass-dienst:8000/agb
   consumer-dataplane:
     <<: *konnektor
     ports: !reset []
