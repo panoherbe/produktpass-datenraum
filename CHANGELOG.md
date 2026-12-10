@@ -54,8 +54,8 @@ JUnit-Tests grün; Argo CD „Synced/Healthy“.
   nennt, über DCP aber mit der DID des Elektrobetriebs anfragt (5); Pausieren und Fortsetzen einer Übertragung mit
   echter Data Plane (2, Ursache nicht untersucht). Je Test mit Grund in `dsp-tck.json`.
 - **Wallet nicht tauschbar:** Der `ssi-dim-wallet-stub` liefert DID-Dokument, Zugangstoken und SI-Token, aber keinen
-  Mitgliedsnachweis an den Hersteller (3 von 5 Schritten): Er prüft nur Tokens seiner eigenen Identitäten (HTTP 500),
-  liest Nachweistypen als IRI falsch (HTTP 400), stellt nur eigene Catena-X-Nachweise ohne Rolle aus und kann keinen
+  Mitgliedsnachweis an den Hersteller (3 von 5 Schritten): Er nimmt laut Quelltext nur Tokens seiner eigenen Identitäten an
+  (HTTP 500), erwartet Kurznamen als Nachweistyp (eine IRI trennt er am Doppelpunkt: HTTP 400), stellt nur eigene Catena-X-Nachweise ohne Rolle aus und kann keinen
   Nachweis eines fremden Ausstellers ablegen (HTTP 404). Der Konnektor des Betriebs ist darum nicht umgestellt.
 - Katalog weiterhin nur mit zehn Anpassungen für das Testbed; die Selbstbeschreibung liegt dort als Klartext-RDF,
   nicht signiert. Ein Mitgliedsnachweis als VC 1.1 bleibt für den Katalog unlesbar.

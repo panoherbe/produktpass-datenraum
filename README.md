@@ -141,9 +141,9 @@ flowchart LR
   der Ablauf setzt dann nur die Aktion auf `odrl:use`, die Bedingungen übernimmt er unverändert.
 - **Wallet nicht tauschbar gegen `ssi-dim-wallet-stub`.** Als Wallet des Elektrobetriebs liefert der Stub DID-Dokument,
   Zugangstoken und SI-Token, aber keinen Mitgliedsnachweis an den Hersteller (3 von 5 Schritten,
-  [`wallet-tausch.json`](nachweis/2026-12-10/wallet-tausch.json)): Er prüft nur Tokens seiner eigenen Identitäten
-  (Anfrage aus der Construct-X-Wallet: HTTP 500), liest Nachweistypen als IRI falsch (er trennt am Doppelpunkt:
-  HTTP 400), stellt nur eigene Catena-X-Nachweise aus (laut Quelltext vier Typen; gemessen: Mitgliedsnachweis mit
+  [`wallet-tausch.json`](nachweis/2026-12-10/wallet-tausch.json)): Er nimmt laut Quelltext nur Tokens seiner
+  eigenen Identitäten an (Anfrage aus der Construct-X-Wallet: HTTP 500), erwartet Kurznamen als Nachweistyp (eine IRI
+  trennt er am Doppelpunkt: HTTP 400), stellt nur eigene Catena-X-Nachweise aus (laut Quelltext vier Typen; gemessen: Mitgliedsnachweis mit
   `holderIdentifier` und `memberOf`, ohne Rolle, ausgestellt vom Stub selbst statt vom Construct-X-Aussteller) und hat
   keine Schnittstelle, über die ein fremder Aussteller einen Nachweis ablegen könnte (HTTP 404). Der Stub ist für
   Catena-X-Tests gebaut (Identitäten sind BPN); für Construct-X bräuchte er diese vier Änderungen. Der Konnektor des
