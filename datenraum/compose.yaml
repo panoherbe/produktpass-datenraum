@@ -241,5 +241,27 @@ services:
       retries: 60
     networks: [con-x-test-network]
 
+  # ---- Wallet-Tausch (nur `datenraum/start.sh wallettausch`): ssi-dim-wallet-stub als Wallet des Elektrobetriebs ------
+  # Construct-X-Fork von eclipse-tractusx/ssi-dim-wallet-stub, aus den Quellen gebaut (bau/zusatz-bauen.sh), Laufzeit
+  # in-memory. Identitäten im Stub sind BPN (did:web:stub-wallet%3A8080:<BPN>); keine Ports nach außen.
+  stub-wallet:
+    image: produktpass-datenraum/wallet-stub:${WALLET_STUB_COMMIT:-ec77273}
+    pull_policy: never
+    profiles: [wallettausch]
+    environment:
+      STUB_ENV: local
+      DID_HOST: stub-wallet%3A8080
+      STUB_URL: http://stub-wallet:8080
+      BASE_WALLET_BPN: BPNL000000000000
+      SEED_WALLETS_BPN: BPNL00000003AZQP
+      PORTAL_WAIT_TIME: "86400"   # kein Portal im Testbed
+      APP_LOG_LEVEL: INFO
+      ENABLE_SWAGGER_UI: "false"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8080/actuator/health/liveness || exit 1"]
+      interval: 3s
+      retries: 60
+    networks: [con-x-test-network]
+
 volumes:
   katalog-schluessel:

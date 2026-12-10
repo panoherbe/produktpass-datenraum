@@ -7,12 +7,14 @@
 #                                 nachweis/<Datum>/
 #   datenraum/start.sh tck        Dataspace Protocol TCK gegen den Konnektor des Herstellers (dafür kurz mit der
 #                                 TCK-Vorbereitung aus edc-tck/), Ergebnis nach nachweis/<Datum>/dsp-tck.json
+#   datenraum/start.sh wallettausch  ssi-dim-wallet-stub als Wallet des Elektrobetriebs (nach dem Ablauf), Ergebnis
+#                                 nachweis/<Datum>/wallet-tausch.json
 #   datenraum/start.sh stopp      alles beenden und Daten löschen
 # Ein anderer Ergebnisordner: NACHWEIS_DIR=… für Start und Ablauf gleich setzen.
 set -euo pipefail
 export REPO_DIR; REPO_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 source "$REPO_DIR/bau/upstream.env"
-export UPSTREAM_DIR="${UPSTREAM_DIR:-$REPO_DIR/upstream}" CONSTRUCTX_EDC_COMMIT WALLET_COMMIT REGISTRY_COMMIT POLICY_HUB_COMMIT
+export UPSTREAM_DIR="${UPSTREAM_DIR:-$REPO_DIR/upstream}" CONSTRUCTX_EDC_COMMIT WALLET_COMMIT REGISTRY_COMMIT POLICY_HUB_COMMIT WALLET_STUB_COMMIT
 export HOST_UID HOST_GID; HOST_UID="$(id -u)"; HOST_GID="$(id -g)"
 export NACHWEIS_DIR="${NACHWEIS_DIR:-$REPO_DIR/nachweis/$(date +%F)}"
 mkdir -p "$NACHWEIS_DIR"
@@ -69,6 +71,10 @@ case "${1:-start}" in
     rm -f "$T/tck.properties"
     dc logs --no-color provider-controlplane > "$T/provider-controlplane.log" 2>&1 || true   # zur Fehlersuche, nicht im Repo
     dc --profile ablauf run --rm -v "$T":/tck ablauf python -m datenraum.tck auswerten --ordner /tck --ausgabe /nachweis ;;
-  stopp)  dc --profile ablauf down -v --remove-orphans ;;
+  wallettausch)   # ssi-dim-wallet-stub als Wallet des Elektrobetriebs: jeder Schritt mit Antwort, wallet-tausch.json
+    dc --profile wallettausch up -d --wait stub-wallet
+    dc --profile ablauf run --rm --no-deps ablauf python -m datenraum.wallettausch --ausgabe /nachweis
+    dc --profile wallettausch rm -sf stub-wallet ;;
+  stopp)  dc --profile ablauf --profile wallettausch down -v --remove-orphans ;;
   *)      dc "$@" ;;
 esac

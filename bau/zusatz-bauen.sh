@@ -6,6 +6,7 @@
 #     wie im Original.
 #   * Policy Hub (Construct-X): Backend (Spring Boot, PostgreSQL).
 #   * Dataspace Protocol TCK (Eclipse Dataspace TCK): ausführbares Jar.
+#   * ssi-dim-wallet-stub (Construct-X-Fork): Wallet für den Versuch, die Wallet einer Seite zu tauschen.
 # Alles läuft in Containern; Aufruf durch bau/upstream-bauen.sh oder einzeln.
 set -euo pipefail
 HIER="$(cd "$(dirname "$0")" && pwd)"
@@ -28,6 +29,7 @@ holen() {  # holen <ordner> <url> <commit>
 holen registry https://github.com/project-construct-x/registry.git "$REGISTRY_COMMIT"
 holen policy-hub https://github.com/project-construct-x/policy-hub.git "$POLICY_HUB_COMMIT"
 holen dsp-tck https://github.com/eclipse-dataspacetck/dsp-tck.git "$DSP_TCK_COMMIT"
+holen ssi-dim-wallet-stub https://github.com/project-construct-x/ssi-dim-wallet-stub.git "$WALLET_STUB_COMMIT"
 
 # Katalog: Patch einspielen, mit Maven bauen (Abhängigkeiten im Cache), Laufzeit-Image wie im Original-Dockerfile
 cp "$HIER/katalog-testbed.patch" "$ZIEL/registry/.katalog-testbed.patch"
@@ -47,4 +49,8 @@ docker build -q -t "produktpass-datenraum/policy-hub:$POLICY_HUB_COMMIT" "$ZIEL/
 docker run --rm --user "$U:$G" -e HOME=/tmp -e GRADLE_USER_HOME=/cache -v "$CACHE":/cache -v "$ZIEL/dsp-tck":/src \
   -w /src eclipse-temurin:17-jdk ./gradlew --no-daemon -q :dsp:dsp-tck:shadowJar
 ls -1 "$ZIEL/dsp-tck/dsp/dsp-tck/build/libs/"*.jar
-docker images --format '{{.Repository}}:{{.Tag}} {{.Size}}' | grep -E '^produktpass-datenraum/(katalog|policy-hub)'
+
+# ssi-dim-wallet-stub: mit dem Dockerfile des Projekts für die Laufzeit ohne Datenbank
+docker build -q -f "$ZIEL/ssi-dim-wallet-stub/runtimes/ssi-dim-wallet-stub-memory/src/main/docker/Dockerfile" \
+  -t "produktpass-datenraum/wallet-stub:$WALLET_STUB_COMMIT" "$ZIEL/ssi-dim-wallet-stub"
+docker images --format '{{.Repository}}:{{.Tag}} {{.Size}}' | grep -E '^produktpass-datenraum/(katalog|policy-hub|wallet-stub)'
