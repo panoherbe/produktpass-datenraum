@@ -1,0 +1,26 @@
+{
+  "katalog": "Construct-X registry 922a952 (Federated Catalogue von Eclipse XFSC), Anpassungen für das Testbed: bau/katalog-testbed.patch (jede hinter einem Schalter -Dfc.compat.*)",
+  "ohne_mitgliedsnachweis": {
+    "registrieren_http": 401,
+    "suche_http": 401
+  },
+  "registrieren_mit_dcp": {
+    "http": 201,
+    "antwort": "{\"assetHash\":\"576a870b20356e17d89ace45608e7b4943b571e65a56c5f2c47cc2ec01bb9e5a\",\"id\":\"urn:uuid:f3495e61-71b2-49e1-b382-b7ef791c907a\",\"status\":\"active\",\"issuer\":\"did:web:provider-wallet:user:provider\",\"validatorDids\":null,\"uploadDatetime\":\"2026-12-10T00:55:00.920019602Z\",\"statusDatetime\":\"2026-12-10T"
+  },
+  "registriert": true,
+  "suche": {
+    "http": 200,
+    "abfrage": "PREFIX gx: <https://w3id.org/gaia-x/development#>\nPREFIX schema: <https://schema.org/>\nPREFIX cred: <https://www.w3.org/2018/credentials#>\nSELECT DISTINCT ?angebot ?name ?beschreibung WHERE {\n  <<( ?angebot a gx:ServiceOffering )>> cred:credentialSubject ?beschreibung .\n  <<( ?angebot schema:name ?name )>> cred:credentialSubject ?beschreibung .\n  FILTER(CONTAINS(LCASE(STR(?name)), \"produktpass\"))\n}",
+    "treffer": [
+      {
+        "angebot": "https://hersteller.example/gaia-x/produktpass-dienst",
+        "name": "Digitaler Produktpass für Kabel (Bauprodukte)",
+        "beschreibung": "urn:uuid:f3495e61-71b2-49e1-b382-b7ef791c907a"
+      }
+    ],
+    "antwort": null
+  },
+  "gefunden": true,
+  "befund": null
+}

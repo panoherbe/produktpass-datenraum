@@ -1,0 +1,345 @@
+{
+  "erzeugt": "2026-12-10T01:01:03+00:00",
+  "werkzeug": "Eclipse Dataspace TCK (dsp-tck) v1.0.3, Dataspace Protocol 2025-1",
+  "gegen": "Konnektor des Herstellers (http://provider-controlplane:9020/dsp/2025-1)",
+  "tests": 65,
+  "summe": {
+    "bestanden": 48,
+    "nicht bestanden": 17,
+    "übersprungen": 0,
+    "ohne Ergebnis": 0
+  },
+  "gruppen": {
+    "CAT": {
+      "gruppe": "Katalog",
+      "bestanden": 2,
+      "nicht bestanden": 1,
+      "übersprungen": 0,
+      "ohne Ergebnis": 0,
+      "tests": {
+        "CAT:01-01": {
+          "name": "Verify catalog request",
+          "status": "nicht bestanden",
+          "grund": "Invalid message: [must be valid to one and only one schema, but 0 are valid, object found, array expected, required property 'rightOperand' not found, required property 'operator' not found, required "
+        },
+        "CAT:01-02": {
+          "name": "Verify dataset request",
+          "status": "bestanden"
+        },
+        "CAT:01-03": {
+          "name": "Verify dataset request not found",
+          "status": "bestanden"
+        }
+      }
+    },
+    "CN": {
+      "gruppe": "Vertragsverhandlung, Konnektor als Anbieter",
+      "bestanden": 6,
+      "nicht bestanden": 9,
+      "übersprungen": 0,
+      "ohne Ergebnis": 0,
+      "tests": {
+        "CN:01-01": {
+          "name": "Verify contract request, offer received, consumer terminated",
+          "status": "nicht bestanden",
+          "grund": "java.lang.RuntimeException: Timeout waiting for state to transition to OFFERED"
+        },
+        "CN:01-02": {
+          "name": "Verify contract request, offer received, consumer counter-offer, provider terminated",
+          "status": "nicht bestanden",
+          "grund": "java.lang.RuntimeException: Timeout waiting for state to transition to OFFERED"
+        },
+        "CN:01-03": {
+          "name": "Verify contract request, offer received, consumer accepted, provider agreement, consumer verified, provider finalized",
+          "status": "nicht bestanden",
+          "grund": "java.lang.RuntimeException: Timeout waiting for state to transition to OFFERED"
+        },
+        "CN:01-04": {
+          "name": "Verify contract request, provider agreement, consumer verified, provider finalized",
+          "status": "bestanden"
+        },
+        "CN:02-01": {
+          "name": "Verify contract request, provider terminated",
+          "status": "bestanden"
+        },
+        "CN:02-02": {
+          "name": "Verify contract request, consumer terminated",
+          "status": "bestanden"
+        },
+        "CN:02-03": {
+          "name": "Verify contract request, provider agreement, consumer terminated",
+          "status": "bestanden"
+        },
+        "CN:02-04": {
+          "name": "Verify contract request, offer received, consumer terminated",
+          "status": "nicht bestanden",
+          "grund": "java.lang.RuntimeException: Timeout waiting for state to transition to OFFERED"
+        },
+        "CN:02-05": {
+          "name": "Verify contract request, offer received, provider terminated",
+          "status": "nicht bestanden",
+          "grund": "java.lang.RuntimeException: Timeout waiting for state to transition to OFFERED"
+        },
+        "CN:02-06": {
+          "name": "Verify contract request, offer received, consumer accepted, provider terminated",
+          "status": "nicht bestanden",
+          "grund": "java.lang.RuntimeException: Timeout waiting for state to transition to OFFERED"
+        },
+        "CN:02-07": {
+          "name": "Verify contract request, provider agreement, consumer verified, provider terminated",
+          "status": "bestanden"
+        },
+        "CN:03-01": {
+          "name": "Verify contract request, provider agreement, consumer verified, provider finalized, invalid consumer terminated",
+          "status": "bestanden"
+        },
+        "CN:03-02": {
+          "name": "Verify contract request, offer received, invalid consumer verified",
+          "status": "nicht bestanden",
+          "grund": "java.lang.RuntimeException: Timeout waiting for state to transition to OFFERED"
+        },
+        "CN:03-03": {
+          "name": "Verify contract request, offer received, consumer accepted, illegal consumer verified",
+          "status": "nicht bestanden",
+          "grund": "java.lang.RuntimeException: Timeout waiting for state to transition to OFFERED"
+        },
+        "CN:03-04": {
+          "name": "Verify contract request, offer received, consumer counter-offer (x2), provider terminated",
+          "status": "nicht bestanden",
+          "grund": "java.lang.RuntimeException: Timeout waiting for state to transition to OFFERED"
+        }
+      }
+    },
+    "CN_C": {
+      "gruppe": "Vertragsverhandlung, Konnektor als Verbraucher",
+      "bestanden": 11,
+      "nicht bestanden": 5,
+      "übersprungen": 0,
+      "ohne Ergebnis": 0,
+      "tests": {
+        "CN_C:01-01": {
+          "name": "Verify contract request, offer received, consumer accepted, provider agreed, consumer verified, provider finalized",
+          "status": "nicht bestanden",
+          "grund": "Unexpected response code: 400"
+        },
+        "CN_C:01-02": {
+          "name": "Verify contract request, offer received, consumer counter-offer, provider terminated",
+          "status": "bestanden"
+        },
+        "CN_C:01-03": {
+          "name": "Verify contract request, offer received, consumer terminated",
+          "status": "bestanden"
+        },
+        "CN_C:01-04": {
+          "name": "Verify contract request, provider agreement, consumer verified, provider finalized",
+          "status": "nicht bestanden",
+          "grund": "Unexpected response code: 400"
+        },
+        "CN_C:02-01": {
+          "name": "Verify contract request, provider terminated",
+          "status": "bestanden"
+        },
+        "CN_C:02-02": {
+          "name": "Verify contract request, consumer terminated",
+          "status": "bestanden"
+        },
+        "CN_C:02-03": {
+          "name": "Verify contract request, provider agreement, consumer terminated",
+          "status": "nicht bestanden",
+          "grund": "Unexpected response code: 400"
+        },
+        "CN_C:02-04": {
+          "name": "Verify contract request, offer received, provider terminated",
+          "status": "bestanden"
+        },
+        "CN_C:02-05": {
+          "name": "Verify contract request, offer received, consumer accepted, provider terminated",
+          "status": "bestanden"
+        },
+        "CN_C:02-06": {
+          "name": "Verify contract request, provider agreement, consumer verified, provider terminated",
+          "status": "nicht bestanden",
+          "grund": "Unexpected response code: 400"
+        },
+        "CN_C:03-01": {
+          "name": "Verify contract request, invalid provider finalized",
+          "status": "bestanden"
+        },
+        "CN_C:03-02": {
+          "name": "Verify contract request, offer received, invalid provider agreed",
+          "status": "bestanden"
+        },
+        "CN_C:03-03": {
+          "name": "Verify contract request, offer received, invalid provider finalized",
+          "status": "bestanden"
+        },
+        "CN_C:03-04": {
+          "name": "Verify contract request, offer received, consumer accepted, invalid provider finalized",
+          "status": "bestanden"
+        },
+        "CN_C:03-05": {
+          "name": "Verify contract request, offer received, consumer accepted, invalid provider offer",
+          "status": "bestanden"
+        },
+        "CN_C:03-06": {
+          "name": "Verify contract request, offer received, consumer accepted, provider agreed, invalid provider finalized",
+          "status": "nicht bestanden",
+          "grund": "Unexpected response code: 400"
+        }
+      }
+    },
+    "MET": {
+      "gruppe": "Metadaten (Versionen)",
+      "bestanden": 1,
+      "nicht bestanden": 0,
+      "übersprungen": 0,
+      "ohne Ergebnis": 0,
+      "tests": {
+        "MET:01-01": {
+          "name": "Verify metadata request",
+          "status": "bestanden"
+        }
+      }
+    },
+    "TP": {
+      "gruppe": "Übertragung, Konnektor als Anbieter",
+      "bestanden": 14,
+      "nicht bestanden": 1,
+      "übersprungen": 0,
+      "ohne Ergebnis": 0,
+      "tests": {
+        "TP:01-01": {
+          "name": "Verify transfer request, provider started, provider terminated",
+          "status": "bestanden"
+        },
+        "TP:01-02": {
+          "name": "Verify transfer request, provider started, provider completed",
+          "status": "bestanden"
+        },
+        "TP:01-03": {
+          "name": "Verify transfer request, provider started, provider suspended, provider terminated",
+          "status": "bestanden"
+        },
+        "TP:01-04": {
+          "name": "Verify transfer request, provider started, provider suspended, provider started, provider completed",
+          "status": "nicht bestanden",
+          "grund": "java.lang.RuntimeException: Timeout waiting for state to transition to COMPLETED"
+        },
+        "TP:01-05": {
+          "name": "Verify transfer request, provider terminated",
+          "status": "bestanden"
+        },
+        "TP:02-01": {
+          "name": "Verify transfer request, provider started, consumer terminated",
+          "status": "bestanden"
+        },
+        "TP:02-02": {
+          "name": "Verify transfer request, provider started, consumer completed",
+          "status": "bestanden"
+        },
+        "TP:02-03": {
+          "name": "Verify transfer request, provider started, consumer suspended, consumer terminated",
+          "status": "bestanden"
+        },
+        "TP:02-05": {
+          "name": "Verify transfer request, consumer terminated",
+          "status": "bestanden"
+        },
+        "TP:03-01": {
+          "name": "Verify transfer request, consumer completed",
+          "status": "bestanden"
+        },
+        "TP:03-02": {
+          "name": "Verify transfer request, consumer suspended",
+          "status": "bestanden"
+        },
+        "TP:03-03": {
+          "name": "Verify transfer request, provider started, consumer suspended, consumer completed",
+          "status": "bestanden"
+        },
+        "TP:03-04": {
+          "name": "Verify transfer request, provider started, consumer terminated, consumer started",
+          "status": "bestanden"
+        },
+        "TP:03-05": {
+          "name": "Verify transfer request, provider started, consumer terminated, consumer suspended",
+          "status": "bestanden"
+        },
+        "TP:03-06": {
+          "name": "Verify transfer request, provider started, consumer terminated, consumer completed",
+          "status": "bestanden"
+        }
+      }
+    },
+    "TP_C": {
+      "gruppe": "Übertragung, Konnektor als Verbraucher",
+      "bestanden": 14,
+      "nicht bestanden": 1,
+      "übersprungen": 0,
+      "ohne Ergebnis": 0,
+      "tests": {
+        "TP_C:01-01": {
+          "name": "Verify transfer request, provider started, provider terminated",
+          "status": "bestanden"
+        },
+        "TP_C:01-02": {
+          "name": "Verify transfer request, provider started, provider completed",
+          "status": "bestanden"
+        },
+        "TP_C:01-03": {
+          "name": "Verify transfer request, provider started, provider suspended, provider terminated",
+          "status": "bestanden"
+        },
+        "TP_C:01-04": {
+          "name": "Verify transfer request, provider started, provider suspended, provider started, provider completed",
+          "status": "nicht bestanden",
+          "grund": "Timeout waiting for for consumer transfer process state to be STARTED"
+        },
+        "TP_C:01-05": {
+          "name": "Verify transfer request, provider terminated",
+          "status": "bestanden"
+        },
+        "TP_C:02-01": {
+          "name": "Verify transfer request, provider started, consumer terminated",
+          "status": "bestanden"
+        },
+        "TP_C:02-02": {
+          "name": "Verify transfer request, provider started, consumer completed",
+          "status": "bestanden"
+        },
+        "TP_C:02-03": {
+          "name": "Verify transfer request, provider started, consumer suspended, consumer terminated",
+          "status": "bestanden"
+        },
+        "TP_C:02-05": {
+          "name": "Verify transfer request, consumer terminated",
+          "status": "bestanden"
+        },
+        "TP_C:03-01": {
+          "name": "Verify transfer request, provider completed",
+          "status": "bestanden"
+        },
+        "TP_C:03-02": {
+          "name": "Verify transfer request, provider suspended",
+          "status": "bestanden"
+        },
+        "TP_C:03-03": {
+          "name": "Verify transfer request, provider started, provider suspended, provider completed",
+          "status": "bestanden"
+        },
+        "TP_C:03-04": {
+          "name": "Verify transfer request, provider started, provider terminated, provider started",
+          "status": "bestanden"
+        },
+        "TP_C:03-05": {
+          "name": "Verify transfer request, provider started, provider terminated, provider suspended",
+          "status": "bestanden"
+        },
+        "TP_C:03-06": {
+          "name": "Verify transfer request, provider started, provider terminated, provider completed",
+          "status": "bestanden"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,66 @@
+{
+  "katalog": "kabel-beispiel.xml",
+  "format": "BMEcat 2005 (Struktur), Merkmale ETIM 11.0 und PRODUKTPASS-LE-1.0",
+  "produkte": 5,
+  "gewandelt": 5,
+  "merkmale": 99,
+  "merkmale_abgebildet": 99,
+  "merkmale_nicht_abgebildet": [],
+  "fehler": [],
+  "merkmalsysteme": [
+    "ETIM-11.0 EC003248",
+    "ETIM-11.0 EC003249",
+    "PRODUKTPASS-LE-1.0 LEISTUNGSERKLAERUNG"
+  ],
+  "paesse": [
+    {
+      "id": "mk-cat7-4x2",
+      "artikelnummer": "MK-CAT7-4X2",
+      "freigegeben": true,
+      "teilmodelle": 4,
+      "nicht_bestanden": []
+    },
+    {
+      "id": "mk-h07z1-1x6",
+      "artikelnummer": "MK-H07Z1-1X6",
+      "freigegeben": true,
+      "teilmodelle": 4,
+      "nicht_bestanden": []
+    },
+    {
+      "id": "mk-nhxmh-3x25",
+      "artikelnummer": "MK-NHXMH-3X25",
+      "freigegeben": true,
+      "teilmodelle": 4,
+      "nicht_bestanden": []
+    },
+    {
+      "id": "mk-nymj-3x15",
+      "artikelnummer": "MK-NYMJ-3X15",
+      "freigegeben": true,
+      "teilmodelle": 4,
+      "nicht_bestanden": []
+    },
+    {
+      "id": "mk-nymj-5x25",
+      "artikelnummer": "MK-NYMJ-5X25",
+      "freigegeben": false,
+      "teilmodelle": 4,
+      "nicht_bestanden": [
+        "SHACL: Construct-X-Kernregeln und Bauprodukt-Regeln"
+      ]
+    }
+  ],
+  "vergleich": {
+    "artikel": 5,
+    "hersteller": 1,
+    "felder": 144,
+    "abweichungen": []
+  },
+  "verwaltungsschalen_gleich_wie_dienst": [
+    "mk-cat7-4x2",
+    "mk-h07z1-1x6",
+    "mk-nhxmh-3x25",
+    "mk-nymj-3x15"
+  ]
+}

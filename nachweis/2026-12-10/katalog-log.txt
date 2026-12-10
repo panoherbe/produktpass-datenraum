@@ -1,0 +1,17 @@
+2026-12-10T00:55:00.325Z .f.c.s.d.DcpMachineAuthenticationService : compat: DCP membership authentication rejected: DcpException: Authorization Bearer Self-Issued ID Token is required
+2026-12-10T00:55:00.470Z e.x.f.c.s.d.SelfIssuedIdTokenValidator   : validate; accepted SI token for holderDid=did:web:provider-wallet:user:provider
+2026-12-10T00:55:00.592Z e.x.f.c.s.dcp.CredentialServiceClient    : queryPresentations; url=http://provider-wallet:13131/api/credentials/v1/participants/user-provider/presentations/query, presentationCount=1
+2026-12-10T00:55:00.602Z e.x.f.c.s.v.LoireCredentialProcessor     : match; Loire typ 'vp+jwt' + top-level @context → GAIAX_V2_LOIRE
+2026-12-10T00:55:00.604Z e.x.f.c.s.v.s.JwtSignatureVerifier       : verify; verified kid 'did:web:provider-wallet:user:provider#key-1' for issuer 'did:web:provider-wallet:user:provider'
+2026-12-10T00:55:00.608Z e.x.f.c.s.v.LoireCredentialProcessor     : match; Loire typ 'vc+jwt' + top-level @context → GAIAX_V2_LOIRE
+2026-12-10T00:55:00.834Z e.x.f.c.s.v.s.JwtSignatureVerifier       : verify; verified kid 'did:web:local-issuer-wallet:con-x-issuer#key-1' for issuer 'did:web:local-issuer-wallet:con-x-issuer'
+2026-12-10T00:55:00.914Z x.f.c.s.v.NonCredentialIngestionStrategy : ingest.exit; non-credential RDF, claims: 48
+2026-12-10T00:55:01.147Z e.x.fc.server.audit.DcpOperationAudit    : {"event":"dcp_operation","timestamp":"2026-12-10T00:55:01.146646370Z","operation":"POST /assets","resource":"/assets/urn:uuid:f3495e61-71b2-49e1-b382-b7ef791c907a","outcome":"SUCCESS","httpStatus":201,"participantDid":"did:web:provider-wallet:user:provider","actorDid":"did:web:provider-wallet:user:provider","authenticationMethod":"DCP"}
+2026-12-10T00:55:01.150Z .f.c.s.d.DcpMachineAuthenticationService : compat: DCP membership authentication rejected: DcpException: Authorization Bearer Self-Issued ID Token is required
+2026-12-10T00:55:01.187Z e.x.f.c.s.d.SelfIssuedIdTokenValidator   : validate; accepted SI token for holderDid=did:web:consumer-wallet:user:consumer
+2026-12-10T00:55:01.258Z e.x.f.c.s.dcp.CredentialServiceClient    : queryPresentations; url=http://consumer-wallet:13131/api/credentials/v1/participants/user-consumer/presentations/query, presentationCount=1
+2026-12-10T00:55:01.260Z e.x.f.c.s.v.LoireCredentialProcessor     : match; Loire typ 'vp+jwt' + top-level @context → GAIAX_V2_LOIRE
+2026-12-10T00:55:01.261Z e.x.f.c.s.v.s.JwtSignatureVerifier       : verify; verified kid 'did:web:consumer-wallet:user:consumer#key-1' for issuer 'did:web:consumer-wallet:user:consumer'
+2026-12-10T00:55:01.264Z e.x.f.c.s.v.LoireCredentialProcessor     : match; Loire typ 'vc+jwt' + top-level @context → GAIAX_V2_LOIRE
+2026-12-10T00:55:01.271Z e.x.f.c.s.v.s.JwtSignatureVerifier       : verify; verified kid 'did:web:local-issuer-wallet:con-x-issuer#key-1' for issuer 'did:web:local-issuer-wallet:con-x-issuer'
+2026-12-10T00:55:01.312Z e.x.fc.server.audit.DcpOperationAudit    : {"event":"dcp_operation","timestamp":"2026-12-10T00:55:01.312035727Z","operation":"POST /query","resource":"/query","outcome":"SUCCESS","httpStatus":200,"participantDid":"did:web:consumer-wallet:user:consumer","actorDid":"did:web:consumer-wallet:user:consumer","authenticationMethod":"DCP"}

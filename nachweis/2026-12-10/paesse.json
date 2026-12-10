@@ -1,0 +1,160 @@
+[
+  {
+    "id": "mk-cat7-4x2",
+    "artikelnummer": "MK-CAT7-4X2",
+    "gtin": "4012345000030",
+    "bezeichnung": "Datenkabel S/FTP Cat.7 4x2xAWG23",
+    "brandverhalten": "Dca-s2,d2,a1",
+    "freigegeben": true,
+    "millisekunden": 772.7,
+    "pruefungen": [
+      {
+        "pruefung": "GTIN-Prüfziffer",
+        "bestanden": true,
+        "meldungen": []
+      },
+      {
+        "pruefung": "Pflichtangaben der IDTA-Vorlagen",
+        "bestanden": true,
+        "meldungen": []
+      },
+      {
+        "pruefung": "AAS-Metamodell V3.0",
+        "bestanden": true,
+        "meldungen": []
+      },
+      {
+        "pruefung": "SHACL: Construct-X-Kernregeln und Bauprodukt-Regeln",
+        "bestanden": true,
+        "meldungen": []
+      }
+    ]
+  },
+  {
+    "id": "mk-h07z1-1x6",
+    "artikelnummer": "MK-H07Z1-1X6",
+    "gtin": "4012345000047",
+    "bezeichnung": "H07Z1-K 1x6 mm²",
+    "brandverhalten": "Cca-s1b,d1,a1",
+    "freigegeben": true,
+    "millisekunden": 83.0,
+    "pruefungen": [
+      {
+        "pruefung": "GTIN-Prüfziffer",
+        "bestanden": true,
+        "meldungen": []
+      },
+      {
+        "pruefung": "Pflichtangaben der IDTA-Vorlagen",
+        "bestanden": true,
+        "meldungen": []
+      },
+      {
+        "pruefung": "AAS-Metamodell V3.0",
+        "bestanden": true,
+        "meldungen": []
+      },
+      {
+        "pruefung": "SHACL: Construct-X-Kernregeln und Bauprodukt-Regeln",
+        "bestanden": true,
+        "meldungen": []
+      }
+    ]
+  },
+  {
+    "id": "mk-nhxmh-3x25",
+    "artikelnummer": "MK-NHXMH-3X25",
+    "gtin": "4012345000023",
+    "bezeichnung": "NHXMH-J 3x2,5 mm²",
+    "brandverhalten": "Cca-s1,d1,a1",
+    "freigegeben": true,
+    "millisekunden": 89.1,
+    "pruefungen": [
+      {
+        "pruefung": "GTIN-Prüfziffer",
+        "bestanden": true,
+        "meldungen": []
+      },
+      {
+        "pruefung": "Pflichtangaben der IDTA-Vorlagen",
+        "bestanden": true,
+        "meldungen": []
+      },
+      {
+        "pruefung": "AAS-Metamodell V3.0",
+        "bestanden": true,
+        "meldungen": []
+      },
+      {
+        "pruefung": "SHACL: Construct-X-Kernregeln und Bauprodukt-Regeln",
+        "bestanden": true,
+        "meldungen": []
+      }
+    ]
+  },
+  {
+    "id": "mk-nymj-3x15",
+    "artikelnummer": "MK-NYMJ-3X15",
+    "gtin": "4012345000016",
+    "bezeichnung": "NYM-J 3x1,5 mm²",
+    "brandverhalten": "Eca",
+    "freigegeben": true,
+    "millisekunden": 256.2,
+    "pruefungen": [
+      {
+        "pruefung": "GTIN-Prüfziffer",
+        "bestanden": true,
+        "meldungen": []
+      },
+      {
+        "pruefung": "Pflichtangaben der IDTA-Vorlagen",
+        "bestanden": true,
+        "meldungen": []
+      },
+      {
+        "pruefung": "AAS-Metamodell V3.0",
+        "bestanden": true,
+        "meldungen": []
+      },
+      {
+        "pruefung": "SHACL: Construct-X-Kernregeln und Bauprodukt-Regeln",
+        "bestanden": true,
+        "meldungen": []
+      }
+    ]
+  },
+  {
+    "id": "mk-nymj-5x25",
+    "artikelnummer": "MK-NYMJ-5X25",
+    "gtin": "4012345000054",
+    "bezeichnung": "NYM-J 5x2,5 mm²",
+    "brandverhalten": "Eca-s1",
+    "freigegeben": false,
+    "millisekunden": 127.1,
+    "pruefungen": [
+      {
+        "pruefung": "GTIN-Prüfziffer",
+        "bestanden": true,
+        "meldungen": []
+      },
+      {
+        "pruefung": "Pflichtangaben der IDTA-Vorlagen",
+        "bestanden": true,
+        "meldungen": []
+      },
+      {
+        "pruefung": "AAS-Metamodell V3.0",
+        "bestanden": true,
+        "meldungen": []
+      },
+      {
+        "pruefung": "SHACL: Construct-X-Kernregeln und Bauprodukt-Regeln",
+        "bestanden": false,
+        "meldungen": [
+          "[PP-020] Zusatzklassen (s, d, a) gibt es nur bei B1ca, B2ca, Cca und Dca; Klasse Eca hat aber s1. (bei https://hersteller.example/leistungserklaerung/LE-2026-0105)",
+          "[PP-022] Bewertungssystem 1+ passt nicht zur Klasse Eca (EN 50575 Anhang ZA: 1+ für Aca bis Cca, 3 für Dca und Eca, 4 für Fca). (bei https://hersteller.example/leistungserklaerung/LE-2026-0105)"
+        ]
+      }
+    ]
+  }
+]

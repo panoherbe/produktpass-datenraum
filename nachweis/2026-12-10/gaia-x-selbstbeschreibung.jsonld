@@ -1,0 +1,120 @@
+{
+  "@context": {
+    "gx": "https://w3id.org/gaia-x/development#",
+    "schema": "https://schema.org/",
+    "dcterms": "http://purl.org/dc/terms/",
+    "vcard": "http://www.w3.org/2006/vcard/ns#",
+    "xsd": "http://www.w3.org/2001/XMLSchema#",
+    "ex": "https://hersteller.example/gaia-x/"
+  },
+  "@graph": [
+    {
+      "@id": "ex:hersteller",
+      "@type": "gx:LegalPerson",
+      "schema:name": "Musterkabelwerk GmbH (Beispiel)",
+      "gx:registrationNumber": {
+        "@id": "ex:registernummer"
+      },
+      "gx:legalAddress": {
+        "@id": "ex:anschrift"
+      },
+      "gx:headquartersAddress": {
+        "@id": "ex:anschrift"
+      }
+    },
+    {
+      "@id": "ex:anschrift",
+      "@type": "gx:Address",
+      "vcard:street-address": "Kupferweg 7",
+      "vcard:locality": "Musterstadt",
+      "vcard:postal-code": "59000",
+      "gx:countryCode": "DE",
+      "gx:countryName": "Deutschland"
+    },
+    {
+      "@id": "ex:registernummer",
+      "@type": "gx:LocalRegistrationNumber",
+      "gx:local": "HRB 00000 (Beispiel)"
+    },
+    {
+      "@id": "ex:agb",
+      "@type": "gx:TermsAndConditions",
+      "gx:url": {
+        "@id": "http://produktpass-dienst:8000/agb"
+      },
+      "gx:hash": "d15541a5f4cefdf082e7f9ca4a58433f04d6f21316521cae631ebf1c839fc5cc"
+    },
+    {
+      "@id": "ex:export",
+      "@type": "gx:DataAccountExport",
+      "gx:requestType": "API",
+      "gx:accessType": "digital",
+      "gx:formatType": "application/json"
+    },
+    {
+      "@id": "ex:produktpass-dienst",
+      "@type": "gx:ServiceOffering",
+      "schema:name": "Digitaler Produktpass für Kabel (Bauprodukte)",
+      "schema:description": "Verwaltungsschalen nach IDTA 02099-1, 02006-3-0, 02023-1-0 mit Leistungserklärung; Abruf über einen Construct-X-Konnektor (DSP), nur für Mitglieder mit passender Rolle.",
+      "gx:keyword": [
+        "Digitaler Produktpass",
+        "Asset Administration Shell",
+        "Bauprodukt",
+        "EN 50575"
+      ],
+      "gx:providedBy": {
+        "@id": "ex:hersteller"
+      },
+      "gx:serviceOfferingTermsAndConditions": {
+        "@id": "ex:agb"
+      },
+      "gx:dataProtectionRegime": "GDPR2016",
+      "gx:dataAccountExport": {
+        "@id": "ex:export"
+      },
+      "gx:servicePolicy": {
+        "@id": "ex:richtlinie"
+      },
+      "gx:aggregationOfResources": {
+        "@id": "ex:produktpaesse"
+      },
+      "gx:endpoint": {
+        "@id": "ex:dsp-endpunkt"
+      }
+    },
+    {
+      "@id": "ex:richtlinie",
+      "@type": "gx:AccessUsagePolicy",
+      "gx:policyLanguage": "ODRL",
+      "gx:policyDocument": "Zugang und Vertrag nur mit MembershipCredential, Rolle Elektrofachbetrieb oder Planer"
+    },
+    {
+      "@id": "ex:dsp-endpunkt",
+      "@type": "gx:Endpoint",
+      "gx:endpointURL": {
+        "@id": "http://provider-controlplane:9020/dsp/2025-1"
+      },
+      "gx:standardConformity": {
+        "@id": "ex:dsp"
+      }
+    },
+    {
+      "@id": "ex:dsp",
+      "@type": "gx:StandardConformity",
+      "dcterms:title": "Dataspace Protocol 2025-1",
+      "gx:standardReference": {
+        "@id": "https://eclipse-dataspace-protocol-base.github.io/DataspaceProtocol/2025-1/"
+      }
+    },
+    {
+      "@id": "ex:produktpaesse",
+      "@type": "gx:VirtualResource",
+      "schema:name": "Produktpässe Kabel",
+      "gx:copyrightOwnedBy": {
+        "@id": "ex:hersteller"
+      },
+      "gx:license": "CC-BY-4.0",
+      "gx:resourcePolicy": "Zugang nur für Mitglieder des Datenraums (MembershipCredential), Vertrag nur für Elektrofachbetriebe und Planer"
+    }
+  ]
+}

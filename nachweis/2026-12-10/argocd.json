@@ -1,0 +1,1 @@
+{"argocd": "v3.6.6", "application": "produktpass", "zustand": "Synced/Healthy", "chart_revision": "0.1.0", "ressourcen": "Service/produktpass=Synced Deployment/produktpass=Synced", "freigegebene_paesse": 4, "sekunden_bis_synced_healthy": 4, "gemessen": "2026-12-10T00:54:20+00:00"}

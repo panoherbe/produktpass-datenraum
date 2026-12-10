@@ -1,0 +1,89 @@
+{
+  "erzeugt": "2026-12-10T01:01:26+00:00",
+  "wallet": "ssi-dim-wallet-stub (project-construct-x, Fork von eclipse-tractusx) ec77273, Laufzeit in-memory",
+  "seite": "Elektrobetrieb (statt Construct-X-Wallet)",
+  "schritte": [
+    {
+      "schritt": "DID-Dokument des Betriebs aus dem Stub",
+      "http": 200,
+      "gelungen": true,
+      "ergebnis": {
+        "did": "did:web:stub-wallet%3A8080:BPNL00000003AZQP",
+        "credential_service": "http://stub-wallet:8080/api"
+      },
+      "gegenprobe": false
+    },
+    {
+      "schritt": "Zugangstoken des Betriebs beim Stub (OAuth)",
+      "http": 200,
+      "gelungen": true,
+      "ergebnis": "erhalten (Stub prüft das Geheimnis nicht)",
+      "gegenprobe": false
+    },
+    {
+      "schritt": "SI-Token des Betriebs für den Hersteller (Construct-X-Mitgliedsnachweis)",
+      "http": 200,
+      "gelungen": true,
+      "ergebnis": {
+        "aussteller": "did:web:stub-wallet%3A8080:BPNL00000003AZQP",
+        "zielgruppe": "did:web:provider-wallet:user:provider",
+        "nachweistypen_im_token": [
+          "https://w3id.org/constructx/credentials/v0.1/MembershipCredential"
+        ]
+      },
+      "gegenprobe": false
+    },
+    {
+      "schritt": "Hersteller (Construct-X-Wallet) fragt den Mitgliedsnachweis beim Stub ab (DCP)",
+      "http": 500,
+      "gelungen": false,
+      "ergebnis": {
+        "scope": "org.eclipse.dspace.dcp.vc.type:https://w3id.org/constructx/credentials/v0.1/MembershipCredential:read",
+        "antwort": "{\"type\":\"about:blank\",\"title\":\"Internal Server Error\",\"status\":500,\"detail\":\"InternalErrorException: Internal Error: Cannot invoke \\\"Object.hashCode()\\\" because \\\"<parameter1>\\\" is null\",\"instance\":\"/api/presentations/query\",\"properties\":{\"timestamp\":1796864486384}}"
+      },
+      "gegenprobe": false
+    },
+    {
+      "schritt": "Gegenprobe Stub↔Stub: MembershipCredential mit Scope org.eclipse.dspace.dcp.vc.type…",
+      "http": 400,
+      "gelungen": false,
+      "ergebnis": {
+        "scope": "org.eclipse.dspace.dcp.vc.type:https://w3id.org/constructx/credentials/v0.1/MembershipCredential:read",
+        "antwort": "{\"type\":\"about:blank\",\"title\":\"Bad request: Invalid VC types in scope , vcTypesFromSIToken -> [https://w3id.org/constructx/credentials/v0.1/MembershipCredential] , requestedTypes->[https]\",\"status\":400,\"detail\":\"IllegalArgumentException: Invalid VC types in scope , vcTypesFromSIToken -> [https://w3i"
+      },
+      "gegenprobe": true
+    },
+    {
+      "schritt": "Gegenprobe Stub↔Stub: MembershipCredential mit Scope org.eclipse.tractusx.vc.type…",
+      "http": 200,
+      "gelungen": true,
+      "ergebnis": {
+        "scope": "org.eclipse.tractusx.vc.type:MembershipCredential:read",
+        "antwort": {
+          "aussteller": "did:web:stub-wallet%3A8080:BPNL000000000000",
+          "typen": [
+            "VerifiableCredential",
+            "MembershipCredential"
+          ],
+          "merkmale": [
+            "holderIdentifier",
+            "id",
+            "memberOf"
+          ],
+          "aussteller_ist_construct_x_aussteller": false,
+          "merkmal_rolle_vorhanden": false
+        }
+      },
+      "gegenprobe": true
+    },
+    {
+      "schritt": "Construct-X-Aussteller legt einen Nachweis im Stub ab (DCP Storage API)",
+      "http": 404,
+      "gelungen": false,
+      "ergebnis": "{\"timestamp\":1796864486451,\"status\":404,\"error\":\"Not Found\",\"path\":\"/api/credentials\"}",
+      "gegenprobe": false
+    }
+  ],
+  "mitgliedsnachweis_und_vertrag_moeglich": false,
+  "schritte_gelungen": "3 von 5"
+}

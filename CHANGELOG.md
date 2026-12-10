@@ -4,6 +4,67 @@ Alle Versionen dieses Prototyps mit dem, was drin ist, und dem, was (noch) nicht
 Messlauf in [`nachweis/`](nachweis/); gemessen ist nur, was dort in einer Ergebnisdatei steht. Alle Hersteller- und
 Produktdaten sind erfundene Beispieldaten.
 
+## [0.3.0] – 2026-12-10
+
+Messlauf: [`nachweis/2026-12-10/`](nachweis/2026-12-10/) auf dem Code-Stand `d594f74`; der Tag fügt danach nur
+Dokumentation, Ergebnisdateien und den Rundgang hinzu. 18 von 18 Prüfungen, 4 von 4 Pässen unverändert angekommen,
+Gaia-X 0 Meldungen, Dataspace Protocol TCK 48 von 65 (0.2.0: 9 von 65), 28 Python-, 3 Integrations-, 4 PHPUnit- und 4
+JUnit-Tests grün; Argo CD „Synced/Healthy“.
+
+### Neu
+
+- **Katalog: Registrieren und Suchen über DCP.** Der Hersteller meldet sich mit dem Mitgliedsnachweis aus seiner
+  Construct-X-Wallet beim Construct-X-Katalog an und registriert sein Dienstangebot (Gaia-X-Selbstbeschreibung, HTTP
+  201); der Elektrobetrieb findet es per SPARQL-Suche (1 Treffer). Ohne Mitgliedsnachweis gibt es weder Registrieren
+  noch Suche (HTTP 401). Dafür ein zehnter Schalter im Testbed-Patch (`fc.compat.vc-jose-typ`): Der Katalog erkennt
+  ein VC-2.0-JWT ohne Kopf `typ` am Inhalt; Signaturen und alle übrigen Prüfungen bleiben.
+- **Produktdaten aus BMEcat mit ETIM-Merkmalen:** [`wandler/bmecat.py`](wandler/bmecat.py) liest einen Katalog im
+  Aufbau von BMEcat 2005 mit ETIM-11.0-Klassen und -Merkmalen und erzeugt daraus dieselben Verwaltungsschalen,
+  Teilmodelle und dasselbe RDF wie aus der Datenbank. Beispielkatalog
+  [`daten/bmecat/`](daten/bmecat/kabel-beispiel.xml) mit denselben fünf erfundenen Artikeln. Neue Prüfung im Ablauf: 5
+  von 5 Artikeln, 99 von 99 Merkmalen abgebildet, Feld für Feld gleich wie aus der Datenbank (144 Felder), 4 von 4
+  freigegebenen Verwaltungsschalen gleich wie im Dienst. 8 neue Tests.
+- **Vorbereitung für das Dataspace Protocol TCK** ([`edc-tck/`](edc-tck/HERKUNFT.md), aus Eclipse EDC v0.18.2
+  übernommen und angepasst): Testdaten und Vereinbarungen mit festen Kennungen, Wächter für die Schritte je Testfall
+  und Auslöse-Endpunkte für die Tests mit dem Konnektor als Verbraucher. Anders als im Testaufbau von EDC selbst
+  bleibt die Anmeldung über DCP mit Mitgliedsnachweis an, und die echte Data Plane arbeitet mit. Nur während
+  `datenraum/start.sh tck` eingeschaltet. Ergebnis: 48 von 65 statt 9 von 65 (Übertragung als Anbieter und als
+  Verbraucher je 14 von 15, Verhandlung als Verbraucher 11 von 16).
+- **Ausrollen mit Argo CD:** Argo CD v3.6.6 (Kern-Installation, Prüfsumme) rollt den Dienst über eine Application aus
+  dem Helm-Chart aus ([`deploy/argocd/`](deploy/argocd/application.yaml), eigenes AppProject); neuer CI-Job, das
+  Release wartet auf ihn. Lokal gemessen: Application „Synced/Healthy“ nach 4 s, 4 freigegebene Pässe abgefragt. Auf
+  dem Messrechner reichen die inotify-Instanzen (128 je Benutzer) für kind nur bei gestopptem Datenraum; der Messlauf
+  rollt darum zuerst mit Argo CD aus und startet dann den Datenraum.
+- **Wallet-Tausch versucht:** `datenraum/start.sh wallettausch` setzt den `ssi-dim-wallet-stub` (Construct-X-Fork, aus
+  den Quellen gebaut) als Wallet des Elektrobetriebs ein und hält jeden Schritt fest; Ergebnis unten unter „Nicht
+  drin“.
+
+### Geändert
+
+- Gaia-X-Selbstbeschreibung: Die Anschrift hat eine eigene Kennung; der Katalog nimmt keine leeren Knoten an.
+- `bau/upstream-bauen.sh` baut zusätzlich die TCK-Vorbereitung in die Control Plane ein (prüft die Klasse im Jar) und
+  den Wallet-Stub; `datenraum/start.sh tck` startet die Control Plane des Herstellers für den Lauf mit der
+  TCK-Vorbereitung neu und danach wieder ohne.
+
+### Nicht drin
+
+- **TCK: 17 von 65 Tests bestehen nicht.** Katalogantwort weicht vom DSP-Schema ab (1); als Anbieter kein eigenes
+  Angebot, weil EDC 0.18.2 für diese Nachricht keinen Scope bildet und die Wallet ohne Scope kein DCP-Token ausstellt
+  (9); als Verbraucher lehnt der Konnektor die Vereinbarung des TCK ab, weil das TCK sich dort fest `TCK_PARTICIPANT`
+  nennt, über DCP aber mit der DID des Elektrobetriebs anfragt (5); Pausieren und Fortsetzen einer Übertragung mit
+  echter Data Plane (2, Ursache nicht untersucht). Je Test mit Grund in `dsp-tck.json`.
+- **Wallet nicht tauschbar:** Der `ssi-dim-wallet-stub` liefert DID-Dokument, Zugangstoken und SI-Token, aber keinen
+  Mitgliedsnachweis an den Hersteller (3 von 5 Schritten): Er prüft nur Tokens seiner eigenen Identitäten (HTTP 500),
+  liest Nachweistypen als IRI falsch (HTTP 400), stellt nur eigene Catena-X-Nachweise ohne Rolle aus und kann keinen
+  Nachweis eines fremden Ausstellers ablegen (HTTP 404). Der Konnektor des Betriebs ist darum nicht umgestellt.
+- Katalog weiterhin nur mit zehn Anpassungen für das Testbed; die Selbstbeschreibung liegt dort als Klartext-RDF,
+  nicht signiert. Ein Mitgliedsnachweis als VC 1.1 bleibt für den Katalog unlesbar.
+- Policy Hub: Zugangsrichtlinien weiterhin mit Aktion `odrl:use` statt `access` (wie in 0.2.0).
+- BMEcat: nicht gegen das XSD der Spezifikation geprüft; Werte von ETIM-Auswahlmerkmalen als Klartext statt
+  Wertkennung (Platzhalter).
+- Weiterhin: Beispieldaten erfunden, Rollen aus der Entwickler-Bestätigung des Testbeds, Gaia-X nur als Form geprüft
+  (kein Compliance-Dienst), Normen EN 18216 bis 18222 lagen nicht vor.
+
 ## [0.2.0] – 2026-12-10
 
 Messlauf: [`nachweis/2026-12-09/`](nachweis/2026-12-09/) auf dem Code-Stand `1246cf6`; der Tag (`b258bd0`) fügt danach
